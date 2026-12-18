@@ -89,7 +89,11 @@
       <div class="drawer__header">
         <div>
           <div class="drawer__title" id="paramsDrawerTitle">Parameters</div>
-          <div class="drawer__hint">Adjust dosing, PK, and simulation settings</div>
+          <nav class="model-links" aria-label="Lesson">
+            <a href="pharmacology.html">← Pharmacology</a> ·
+            <a href="target_controlled_infusion.pdf">TCI notes (PDF)</a> ·
+            <a href="parameter_audit.csv">Parameter audit (CSV)</a>
+          </nav>
         </div>
         <button
           class="btn btn-sm btn-outline-secondary"
@@ -1107,7 +1111,7 @@
             <div
               id="therapeuticRangeKey"
               class="range-key"
-              aria-label="Therapeutic range references"
+              aria-label="Illustrative ranges with unverified sources"
               hidden
             ></div>
             <details id="simulationInspector" class="simulation-inspector" open>
@@ -1485,6 +1489,11 @@
         </script>
         Julian W. Landaw, MD, PhD.
       </div>
+      <nav class="model-links" aria-label="More lessons">
+        <a href="pharmacology.html">← Pharmacology</a> ·
+        <a href="target_controlled_infusion.pdf">TCI notes (PDF)</a> ·
+        <a href="parameter_audit.csv">Parameter audit (CSV)</a>
+      </nav>
     </main>
 
     <dialog id="scheduleEditor" class="schedule-editor" aria-labelledby="scheduleEditorTitle">

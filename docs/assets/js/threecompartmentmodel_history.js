@@ -134,7 +134,10 @@ function restoreHistoryEntry(entry) {
     setTciTargetChanges(state.targets);
     strategies = state.strategies;
     activeStrategyId = entry.activeStrategyId;
-    selectedTimelineEvent = entry.selection;
+    selectedTimelineEvent = entry.selection && {
+      type: entry.selection.type,
+      index: entry.selection.index,
+    };
     compareMode = state.compareMode;
     document.getElementById('compareMode').checked = compareMode;
     tciImportSession = state.tciOriginal ? createTciImportSession(state.tciOriginal) : null;

@@ -168,6 +168,7 @@ function renderTherapeuticRangeKey() {
   const ranges = showTherapeutic && !presetIsModified ? EFFECT_SITE_RANGES[currentDrug] || [] : [];
   key.replaceChildren();
   key.hidden = !ranges.length;
+  if (ranges.length) key.append('Illustrative ranges only. Sources unverified.');
   ranges.forEach((range) => {
     const item = document.createElement('span');
     const swatch = document.createElement('i');
@@ -291,8 +292,7 @@ function plotComparisonFromCurrent() {
     const sim = getSimulationResult(s).simulation;
     const color = palette[i % palette.length];
     traces.push({
-      x: sim.ts,
-      y: sim.cp.map((v) => v * yFactor),
+      ...centralSeries(sim, yFactor),
       name: `${s.name} Cp (${unitLabel})`,
       legendgroup: s.id,
       line: { color, width: 2 },
@@ -571,8 +571,7 @@ function renderSimulationCharts(simulation, params, schedule, tci) {
   const hasEffectSite = simulation.hasEffectSite;
 
   const trace_cp = {
-    x: [],
-    y: [],
+    ...centralSeries(simulation, yFactor),
     name: `Cp (${unitLabel})`,
     line: { color: '#1f77b4', width: 2 },
   };
@@ -602,13 +601,11 @@ function renderSimulationCharts(simulation, params, schedule, tci) {
 
   for (let i = 0; i < N + 1; i++) {
     const t = ts[i];
-    const cp = params.Vd1 > 0 ? xs1[i] / params.Vd1 : 0;
+
     const p1 = params.Vd2 > 0 ? xs2[i] / params.Vd2 : 0;
     const p2 = params.Vd3 > 0 ? xs3[i] / params.Vd3 : 0;
     const ce = ces[i];
 
-    trace_cp.x.push(t);
-    trace_cp.y.push(cp * yFactor);
     if (trace_ce) {
       trace_ce.x.push(t);
       trace_ce.y.push(ce * yFactor);
@@ -683,8 +680,8 @@ function renderSimulationCharts(simulation, params, schedule, tci) {
       : 'Scheduled delivery rate';
   if (tci.enabled || schedule.enabled) {
     const rateTrace = {
-      x: ts.slice(0, N),
-      y: simulation.intervalRates.map((rate) =>
+      x: ts.slice(),
+      y: [...simulation.intervalRates, 0].map((rate) =>
         convertMgKgMinToInfusionValue(rate, currentInfusionUnit, params.weightKg),
       ),
       name: `${tci.enabled ? 'Calculated' : 'Scheduled'} rate (${currentInfusionUnit.name})`,
@@ -744,10 +741,15 @@ function renderSimulationResults(simulation, params, pk, result) {
   psshtml.textContent = pss == null ? 'N/A' : roundToSignificantFigures(yFactor * pss, 3);
 
   const rates = result.modelRates;
-  alphahtml.textContent = roundToSignificantFigures(rates.alpha, 3);
-  betahtml.textContent = roundToSignificantFigures(rates.beta, 3);
-  gammahtml.textContent = roundToSignificantFigures(rates.gamma, 3);
-  termhalflifehtml.textContent = roundToSignificantFigures(rates.terminalHalfLife, 3);
+  alphahtml.textContent = rates.alpha == null ? '—' : roundToSignificantFigures(rates.alpha, 3);
+  betahtml.textContent = rates.beta == null ? '—' : roundToSignificantFigures(rates.beta, 3);
+  gammahtml.textContent = rates.gamma == null ? '—' : roundToSignificantFigures(rates.gamma, 3);
+  termhalflifehtml.textContent =
+    rates.terminalStatus === 'infinite'
+      ? '∞ (no clearance)'
+      : rates.terminalStatus === 'unavailable'
+        ? 'N/A'
+        : roundToSignificantFigures(rates.terminalHalfLife, 3);
   document.getElementById('keyTerminalHalfLife').textContent = termhalflifehtml.textContent;
 
   k10html.innerHTML = roundToSignificantFigures(k10, 3);

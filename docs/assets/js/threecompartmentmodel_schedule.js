@@ -21,7 +21,7 @@ function scheduleNumber(raw) {
 }
 function scheduleEntry(type, values) {
   return {
-    id: `dose-${++scheduleEventSequence}`,
+    id: values.id ?? `dose-${++scheduleEventSequence}`,
     ...Object.fromEntries(scheduleFields(type).map((field) => [field, values[field] ?? 0])),
   };
 }
@@ -150,9 +150,13 @@ function getScheduleFromDOM({ includeInactive = false } = {}) {
       time = type === 'bolus' ? 'time' : 'start';
     result[type === 'bolus' ? 'boluses' : 'infusions'] = scheduleList(type)
       .filter((e) => Number(e[amount]) !== 0)
-      .map((event) =>
-        Object.fromEntries(scheduleFields(type).map((field) => [field, Number(event[field])])),
-      )
+      .map((event) => {
+        const row = Object.fromEntries(
+          scheduleFields(type).map((field) => [field, Number(event[field])]),
+        );
+        // Keep view identity out of serialized regimens and numerical cache keys.
+        return Object.defineProperty(row, 'id', { value: event.id });
+      })
       .sort((a, b) => a[time] - b[time]);
   }
   return result;

@@ -34,7 +34,7 @@ With a conventional infusion, the user chooses a rate $u(t)$ directly. With TCI,
   \item respect practical delivery constraints, such as $0 \leq u(t) \leq u_{\max}$.
 \end{enumerate}
 
-Commercial TCI systems combine a selected population PK or PK/PD model with device-specific target algorithms. The result is a prediction, not a measured concentration. Model error, patient covariates, concurrent drugs, and changing physiology can all cause the prediction to differ from a patient's actual response \cite{TCIreview,PKPDreview}. Thus a concentration target must never be interpreted as a treatment recommendation by itself.
+Commercial TCI systems combine a selected population PK or PK/PD model with device-specific target algorithms. The result is a prediction, not a measured concentration. Model error, patient covariates, concurrent drugs, and changing physiology can all cause the prediction to differ from a patient's actual response \cite{PMID39391641,PMID35566617}. Thus a concentration target must never be interpreted as a treatment recommendation by itself.
 
 \section{Three-compartment PK model}
 
@@ -127,6 +127,7 @@ This is a constrained receding-horizon controller with a horizon of one sample. 
 \section{What this controller does \emph{not} do}
 
 The educational implementation deliberately omits several features that may appear in clinical or research TCI systems:
+\renewcommand{\labelitemi}{\(\bullet\)}
 \begin{itemize}
   \item patient-specific covariates beyond the entered model and weight;
   \item measured concentration or physiologic feedback;
@@ -137,12 +138,10 @@ The educational implementation deliberately omits several features that may appe
 \end{itemize}
 Consequently, the calculated curve is best understood as an illustration of how a PK/PD model can translate a concentration target into a changing infusion rate. It is not an instruction for patient administration.
 
+\input{references.tex}
 \begin{thebibliography}{9}
-\bibitem{TCIreview}
-H. Singh et al. \emph{Target-controlled infusion -- Past, present, and future}. Indian Journal of Anaesthesia, 2024. \url{https://pmc.ncbi.nlm.nih.gov/articles/PMC11463930/}
-
-\bibitem{PKPDreview}
-L. G. M. et al. \emph{General Purpose Pharmacokinetic-Pharmacodynamic Models for Target-Controlled Infusion of Anaesthetic Drugs: A Narrative Review}. 2022. \url{https://pmc.ncbi.nlm.nih.gov/articles/PMC9101974/}
+\sourceentry{PMID39391641}
+\sourceentry{PMID35566617}
 \end{thebibliography}
 
 \end{document}

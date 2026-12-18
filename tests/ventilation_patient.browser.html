@@ -113,6 +113,16 @@
                 el('patientWeight').value === '20' &&
                 near(run().metrics.VT, 120, 0.1),
             );
+            check(
+              'Shared link omits the profile until requested',
+              !new URL(app.location.href).searchParams.has('patient'),
+            );
+            el('sharePatient').click();
+            change('patientAge', '12');
+            check(
+              'Editing a preview does not update the applied profile in the URL',
+              JSON.parse(new URL(app.location.href).searchParams.get('patient')).age === 5,
+            );
             const url = new URL(app.location.href),
               shared = await load(url.pathname.split('/').at(-1) + url.search),
               sd = shared.document;

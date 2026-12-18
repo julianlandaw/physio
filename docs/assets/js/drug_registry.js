@@ -9,7 +9,7 @@ const PHYSIO_DRUG_REGISTRY = Object.freeze({
       "id": "propofol",
       "label": "Propofol",
       "group": "Hypnotics & sedatives",
-      "note": "Marsh-type site preset; exact parameter and effect-site provenance requires verification.",
+      "note": "Fixed weight-normalized Marsh-type example. V1 matches the comparator. Peripheral volumes and clearances differ. The effect-site rate remains unverified.",
       "units": {
         "conc": "µg/mL",
         "bolus": "mg/kg",
@@ -35,7 +35,7 @@ const PHYSIO_DRUG_REGISTRY = Object.freeze({
         "targetType": "cp",
         "target": 2,
         "maxRate": 200,
-        "note": "Educational Propofol/Marsh starting point: Cp 2 µg/mL; maximum 200 µg/kg/min. Adjust only for simulation exploration."
+        "note": "Illustrative controller inputs with unverified targets and rate limits. Use only for simulation."
       },
       "ranges": [
         {
@@ -75,9 +75,14 @@ const PHYSIO_DRUG_REGISTRY = Object.freeze({
             "title": "Marsh B et al. Pharmacokinetic model driven infusion of propofol in children. Br J Anaesth. 1991;67:41–48.",
             "href": "https://pubmed.ncbi.nlm.nih.gov/1859758/",
             "role": "Named-model background; exact mapping of this site preset, including ke0, has not been verified."
+          },
+          {
+            "title": "PropMarsh equations 4.8–4.13",
+            "href": "https://pkpdtools.com/wp-content/uploads/2025/07/pkpdbook.pdf#page=30",
+            "role": "Numerical comparison only. See the parameter audit for differences and assumptions."
           }
         ],
-        "notes": "Marsh-type site preset; exact parameter and effect-site provenance requires verification."
+        "notes": "Fixed weight-normalized Marsh-type example. V1 matches the comparator. Peripheral volumes and clearances differ. The effect-site rate remains unverified."
       },
       "revision": "4c3978d4b8c66e20",
       "microconstants": {
@@ -213,7 +218,7 @@ const PHYSIO_DRUG_REGISTRY = Object.freeze({
       "id": "dexmedetomidine",
       "label": "Dexmedetomidine",
       "group": "Hypnotics & sedatives",
-      "note": "Dyck / Hannivoort-type preset; literature-consistent adjustment.",
+      "note": "Fixed site example. Several values resemble the 70 kg universal model after conversion. The original derivation and effect-site rate remain unverified. Size and maturation equations are omitted.",
       "units": {
         "conc": "ng/mL",
         "bolus": "µg/kg",
@@ -238,7 +243,7 @@ const PHYSIO_DRUG_REGISTRY = Object.freeze({
         "targetType": "cp",
         "target": 0.6,
         "maxRate": 6,
-        "note": "Educational dexmedetomidine starting point: Cp 0.6 ng/mL; maximum 6 µg/kg/hr. This is not a clinical prescription."
+        "note": "Illustrative controller inputs with unverified targets and rate limits. Use only for simulation."
       },
       "ranges": [
         {
@@ -258,7 +263,7 @@ const PHYSIO_DRUG_REGISTRY = Object.freeze({
       ],
       "provenance": {
         "modelId": "physio-dexmedetomidine",
-        "modelName": "Dyck / Hannivoort-type adjusted site preset",
+        "modelName": "Fixed dexmedetomidine site example",
         "populationAssumptions": "Illustrative weight-normalized simulation. Age, sex, lean body mass, and organ-function covariates are not applied. The original study population and applicability of this site parameter set have not been verified.",
         "reviewStatus": "Parameter-to-publication mapping unverified",
         "references": [
@@ -266,9 +271,14 @@ const PHYSIO_DRUG_REGISTRY = Object.freeze({
             "title": "Live site parameter registry",
             "href": "drug_registry.json",
             "role": "Exact numerical source for this site revision."
+          },
+          {
+            "title": "A Universal Pharmacokinetic Model for Dexmedetomidine in Children and Adults, Table 1",
+            "href": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7692360/",
+            "role": "Numerical comparison only. See the parameter audit for differences and assumptions."
           }
         ],
-        "notes": "Dyck / Hannivoort-type preset; literature-consistent adjustment."
+        "notes": "Fixed site example. Several values resemble the 70 kg universal model after conversion. The original derivation and effect-site rate remain unverified. Size and maturation equations are omitted."
       },
       "revision": "8bb0360ec2686ea0",
       "microconstants": {
@@ -537,7 +547,7 @@ const PHYSIO_DRUG_REGISTRY = Object.freeze({
       "id": "remifentanil",
       "label": "Remifentanil",
       "group": "Opioid analgesics",
-      "note": "Weight-normalized Minto approximation preset.",
+      "note": "Fixed site example. All seven values differ from Minto at age 40, lean mass 55 kg and weight 70 kg. The simulator omits the age and lean mass equations.",
       "units": {
         "conc": "ng/mL",
         "bolus": "µg/kg",
@@ -562,7 +572,7 @@ const PHYSIO_DRUG_REGISTRY = Object.freeze({
         "targetType": "ce",
         "target": 2,
         "maxRate": 0.5,
-        "note": "Educational remifentanil/Minto starting point: Ce 2 ng/mL; maximum 0.5 µg/kg/min. This is not a clinical prescription."
+        "note": "Illustrative controller inputs with unverified targets and rate limits. Use only for simulation."
       },
       "ranges": [
         {
@@ -582,7 +592,7 @@ const PHYSIO_DRUG_REGISTRY = Object.freeze({
       ],
       "provenance": {
         "modelId": "physio-remifentanil",
-        "modelName": "Weight-normalized Minto site approximation",
+        "modelName": "Fixed remifentanil site example",
         "populationAssumptions": "Illustrative weight-normalized simulation. Age, sex, lean body mass, and organ-function covariates are not applied. The original study population and applicability of this site parameter set have not been verified.",
         "reviewStatus": "Parameter-to-publication mapping unverified",
         "references": [
@@ -595,9 +605,14 @@ const PHYSIO_DRUG_REGISTRY = Object.freeze({
             "title": "Influence of Age and Gender on the Pharmacokinetics and Pharmacodynamics of Remifentanil: I. Model Development. Minto CF, Schnider TW, Egan TD, Youngs E, Lemmens HJ, Gambus PL, Billard V, Hoke JF, Moore KH, Hermann DJ, Muir KT, Mandema JW, Shafer SL. Anesthesiology. 1997 Jan;86(1):10-23. Anesthesiology. 1997 Jan;86(1):10-23.",
             "href": "https://pubmed.ncbi.nlm.nih.gov/9009935/",
             "role": "Background reference listed in druginfo.txt; exact parameter mapping is unverified."
+          },
+          {
+            "title": "RemiMinto equations 4.44–4.50",
+            "href": "https://pkpdtools.com/wp-content/uploads/2025/07/pkpdbook.pdf#page=32",
+            "role": "Numerical comparison only. See the parameter audit for differences and assumptions."
           }
         ],
-        "notes": "Weight-normalized Minto approximation preset."
+        "notes": "Fixed site example. All seven values differ from Minto at age 40, lean mass 55 kg and weight 70 kg. The simulator omits the age and lean mass equations."
       },
       "revision": "6cf9f9fbccb868c1",
       "microconstants": {
@@ -1527,5 +1542,5 @@ const PHYSIO_DRUG_REGISTRY = Object.freeze({
       }
     }
   ],
-  "revision": "ff151cea77d1117e"
+  "revision": "8a568258173a9e54"
 });

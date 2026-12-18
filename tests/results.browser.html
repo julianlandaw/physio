@@ -480,6 +480,30 @@
             d.documentElement.scrollWidth <= app.innerWidth &&
               input('simulationInspector').getBoundingClientRect().width < app.innerWidth,
           );
+
+          app.reset();
+          app.dispatchEvent(new app.Event('beforeprint'));
+          check(
+            'Valid print uses the current model and dose snapshot',
+            !d.body.classList.contains('invalid-print') &&
+              input('pdfDoseProtocol').textContent.includes('mg/kg'),
+          );
+          const priorReport = input('pdfDoseProtocol').textContent;
+          let prints = 0;
+          app.print = () => prints++;
+          input('mainBolusAmount').value = '';
+          input('mainBolusAmount').dispatchEvent(new app.Event('input', { bubbles: true }));
+          check('PDF disabled during unfinished edits', input('exportPdfBtn').disabled);
+          change('mainBolusAmount', '');
+          input('exportPdfBtn').click();
+          app.dispatchEvent(new app.Event('beforeprint'));
+          await new Promise((r) => setTimeout(r, 180));
+          check(
+            'Invalid native and explicit print cannot combine old results and new doses',
+            !prints &&
+              d.body.classList.contains('invalid-print') &&
+              input('pdfDoseProtocol').textContent === priorReport,
+          );
           document.body.dataset.result = 'passed';
         } catch (error) {
           checks.push(`FAIL ${error.message}`);

@@ -12,11 +12,18 @@ function downloadText(filename, text, type = 'application/json') {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+const MAX_STRATEGIES = 50;
 function buildRegimenDocument({ validate = true } = {}) {
   if (validate && !validateSimulationInputs())
     throw new Error('Correct the highlighted inputs before saving.');
   const current = getCurrentState();
-  current.schedule = getScheduleFromDOM({ includeInactive: true });
+  if (
+    !current.schedule.enabled &&
+    ['bolus', 'infusion'].every((type) =>
+      scheduleList(type).every((event) => !doseEventErrors(type, event).length),
+    )
+  )
+    current.schedule = getScheduleFromDOM({ includeInactive: true });
   const file = {
     format: 'physio-regimen',
     version: 1,
@@ -149,7 +156,7 @@ function parseRegimenDocument(text) {
   const file = JSON.parse(text);
   if (file?.format !== 'physio-regimen' || file.version !== 1)
     throw new Error('Choose a Physio regimen JSON file with version 1.');
-  if (!Array.isArray(file.strategies) || file.strategies.length > 50)
+  if (!Array.isArray(file.strategies) || file.strategies.length > MAX_STRATEGIES)
     throw new Error('A regimen file can contain at most 50 comparison strategies.');
   const current = validateRegimenState(file.current, 'Current regimen');
   const saved = file.strategies.map((state, index) => ({

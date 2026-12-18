@@ -372,6 +372,37 @@ try {
       (e) => e.field === 'capnogramShape',
     ),
   );
+
+  for (const regionRatio of [1, 5]) {
+    const run = Ventilation.simulate({
+      ...Ventilation.defaults,
+      initial: 'steady',
+      T: 10,
+      RR: 30,
+      R: 30,
+      Rexp: 30,
+      pressureLimit: 10,
+      regionRatio,
+    });
+    const first = run.completeBreaths[0];
+    check(
+      'capped periodic regional volumes ' + regionRatio,
+      first.regionV0.every((v, i) => near(v, first.regionVend[i], 1e-8)),
+    );
+    check(
+      'capped periodic breaths repeat ' + regionRatio,
+      run.completeBreaths.every(
+        (b) =>
+          b.metrics.VT > 0 &&
+          near(b.metrics.VT, first.metrics.VT, 1e-5) &&
+          b.metrics.Peak <= 10.00001,
+      ),
+    );
+  }
+  check(
+    'inactive event timing is ignored',
+    !Ventilation.validate({ ...Ventilation.defaults, eventOnset: NaN }).length,
+  );
   self.postMessage({ passed: true, checks });
 } catch (error) {
   self.postMessage({ passed: false, checks, error: error.message });

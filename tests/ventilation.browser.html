@@ -409,6 +409,39 @@
             'mobile waveforms are closer to the first screen',
             d.getElementById('plot').getBoundingClientRect().top < 1100,
           );
+
+          const invalid = await load('ventilator_simulator.html?settings=bad');
+          check(
+            'Invalid shared settings are reported',
+            invalid.document.getElementById('linkNotice').textContent.includes('default'),
+          );
+          const field = (id) => invalid.document.getElementById(id);
+          function update(id, value, type = 'input') {
+            field(id).value = value;
+            field(id).dispatchEvent(new invalid.Event(type, { bubbles: true }));
+          }
+          update('eventType', 'bronchospasm', 'change');
+          update('venteventOnset', '');
+          update('eventType', 'none', 'change');
+          check(
+            'No event recovers invalid timing',
+            field('ventilationErrors').hidden && field('venteventOnset').value !== '',
+          );
+          field('playVent').click();
+          update('ventRR', '');
+          check('Invalid inputs stop playback', !invalid.eval('ventPlayback.active'));
+          update('ventRR', '12');
+          update('ventVTSlider', '600');
+          update('ventVTSlider', '550');
+          // Worker time is real, while this document uses Chromium's virtual clock.
+          await pause(110);
+          for (let i = 0; i < 300 && field('runNotice').textContent; i++) {
+            await fetch(location.href, { method: 'HEAD', cache: 'no-store' });
+          }
+          check(
+            'Only the latest slider value is rendered',
+            invalid.eval('ventRun.settings.VT') === 550,
+          );
           document.body.dataset.result = 'passed';
         } catch (error) {
           checks.push(`FAIL ${error.message}`);

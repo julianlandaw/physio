@@ -2,8 +2,10 @@
   "name": "physio-site",
   "private": true,
   "scripts": {
-    "check": "python3 tests/browser_checks.py",
-    "format": "prettier --write README.md \"docs/**/*.html\" \"docs/assets/css/*.css\" \"docs/assets/js/*.js\" docs/Pharmacology/drug_registry.json \"tests/*.html\" \"tests/*.js\" \"package*.json\" .prettierrc.json \".github/workflows/*.yml\""
+    "check": "python3 tests/test_registry.py && npm run test:engines && python3 tests/browser_checks.py",
+    "format": "prettier --write README.md \"guides/*.md\" \"tests/*.mjs\" \"docs/**/*.html\" \"docs/assets/css/*.css\" \"docs/assets/js/*.js\" docs/Pharmacology/drug_registry.json \"tests/*.html\" \"tests/*.js\" \"package*.json\" .prettierrc.json \".github/workflows/*.yml\"",
+    "test:engines": "node tests/engines.mjs",
+    "package": "python3 scripts/package_site.py"
   },
   "devDependencies": {
     "prettier": "3.6.2"

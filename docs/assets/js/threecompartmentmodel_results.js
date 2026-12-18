@@ -45,6 +45,8 @@ function getSimulationResult(state) {
 }
 
 function setResultsValidity(valid) {
+  document.body.classList.toggle('invalid-print', !valid);
+  document.getElementById('exportPdfBtn').disabled = !valid;
   document.getElementById('exportResultsCsvBtn').disabled = !valid;
   document.getElementById('inspectorNotice').textContent = valid
     ? 'Predicted values for the current regimen. Select a time here or click either chart.'

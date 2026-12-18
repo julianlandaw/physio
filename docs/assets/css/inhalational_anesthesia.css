@@ -263,3 +263,36 @@ footer {
     height: 330px;
   }
 }
+#sample {
+  width: 100%;
+}
+#inputError:empty {
+  display: none;
+}
+#inputError {
+  color: #912312;
+}
+.chart-panel,
+.plot,
+.controls,
+.panel {
+  min-width: 0;
+}
+.plot {
+  overflow: hidden;
+}
+@media (max-width: 900px) {
+  .layout,
+  .chart-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  .controls,
+  .summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .plot {
+    height: 425px;
+  }
+}

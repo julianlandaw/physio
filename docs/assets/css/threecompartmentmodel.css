@@ -3317,3 +3317,26 @@ body.schedule-editor-open {
     font-size: 8pt;
   }
 }
+@media print {
+  body.invalid-print > * {
+    display: none !important;
+  }
+  body.invalid-print::before {
+    content: 'The current regimen is incomplete or has changed. Correct the inputs and update the simulation before printing.';
+    display: block;
+    color: black;
+  }
+}
+.model-links {
+  font-size: 0.85rem;
+  margin-bottom: 0.4rem;
+}
+.model-links a {
+  color: inherit;
+  text-decoration: underline;
+}
+@media print {
+  .model-links {
+    display: none;
+  }
+}

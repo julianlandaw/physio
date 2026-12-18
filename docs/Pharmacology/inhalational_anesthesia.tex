@@ -36,7 +36,7 @@ The first term replaces circuit gas with fresh gas; the second transfers gas bet
 V_A\frac{dF_A}{dt}=\dot V_A(F_I-F_A)-U_{pulm},
 \label{eq:alveoli}
 \end{equation}
-where pulmonary uptake is approximated by
+where the signed pulmonary exchange is approximated by the following teaching model \cite{PMID3555939,PMID29931573}
 \begin{equation}
 U_{pulm}=\dot Q\lambda_{b:g}(F_A-F_{\bar v}).
 \label{eq:uptake}
@@ -83,7 +83,7 @@ Consider an illustrative, not patient-specific, controlled-ventilation scenario.
 \toprule
 Simulator input & Example value \\
 \midrule
-Agent & Sevoflurane ($\lambda_{b:g}=0.65$; reference MAC $=2.1\%$) \\
+Agent & Sevoflurane \cite{SevoLabel} ($\lambda_{b:g}=0.65$; reference MAC $=2.1\%$) \\
 Vaporizer fraction & $2.0\%$ \\
 Fresh-gas flow & $4.0$ L/min \\
 Alveolar ventilation & $4.0$ L/min \\
@@ -98,19 +98,27 @@ Total simulation time & $120$ min \\
 
 At the start, $F_I$, $F_A$, and all tissue-equivalent fractions are zero.  The $2.0\%$ vaporizer setting first fills the circuit, so the inspired fraction rises before the alveolar fraction.  In the current simulator implementation, the example produces approximately $F_A=1.08\%$ at 5 minutes, $1.39\%$ at 15 minutes, and $1.56\%$ just before the 60-minute vaporizer-off time.  The latter corresponds to about $0.74$ of the displayed reference MAC ($1.56/2.1$).  The vessel-rich equivalent rises rapidly behind $F_A$ (about $1.56\%$ at 60 minutes), whereas muscle and fat rise much more slowly (about $0.62\%$ and $0.05\%$, respectively).  These numerical values are outputs of this teaching model, not predicted clinical end-tidal concentrations.
 
-At 60 minutes the simulator changes $F_V$ from $2.0\%$ to zero.  Fresh gas and ventilation then clear the circuit and alveoli: in this example $F_A$ falls to roughly $0.93\%$ one minute later and approaches zero by about 75 minutes.  The vessel-rich group follows during this early washout, while muscle and fat remain nonzero because they are slower compartments.  The first plot therefore shows the delivery and rapid end-tidal response; the tissue plot makes the delayed reservoir behavior visible; and the uptake plot is highest early, when the alveolar--venous gradient is greatest, then declines as the compartments equilibrate.
+At 60 minutes the vaporizer switches off. The simulated $F_A$ falls to $1.005\%$ at 61 minutes, $0.494\%$ at 65 minutes, $0.202\%$ at 75 minutes and $0.106\%$ at 120 minutes. When mixed venous partial pressure exceeds alveolar partial pressure, $U_{pulm}$ is negative. Agent returning from the tissues slows the decline in alveolar fraction. See the signed exchange plot and the time inspector.
 
 Useful counterfactuals are to increase fresh-gas flow or alveolar ventilation, which shortens circuit/alveolar turnover in this model, and to increase cardiac output, which increases early pulmonary uptake and tends to slow the rise of $F_A$.  Changing only the vaporizer-off time demonstrates why a longer exposure loads the slower tissue groups more strongly.  These are qualitative physiologic lessons; the exact sizes and time courses should not be extrapolated to clinical management.
 
 \section{Numerical implementation}
-The webpage integrates the five state variables $[F_I,F_A,F_{VRG},F_{muscle},F_{fat}]^T$ with fourth-order Runge--Kutta integration at a fixed short time step. Inputs are held constant across a step; after the chosen vaporizer-off time, $F_V$ is set to zero. Fractions are constrained to nonnegative values. The implementation is intended to reveal causal relationships, not to reproduce a particular anesthesia machine or commercial gas analyzer.
+Between changes in $F_V$, the five fractions obey a linear system with constant forcing. Appending the constant $F_V$ and a cumulative net input $B$ gives an augmented state $z$ satisfying $\dot z=Az$, with $\dot B=\dot V_{FGF}(F_V-F_I)$. The simulator applies $z(t+h)=\exp(hA)z(t)$, reusing the matrix for regular 0.05-minute output intervals. It splits intervals exactly at switch-off and the final time. No exchange or state is clipped.
+
+For zero initial fractions, the net input in gas-equivalent liters must equal the amount in the circuit, alveoli and tissues,
+\[
+ B=V_C F_I+V_A F_A+\lambda_{b:g}(10.2F_{VRG}+105F_{muscle}+450F_{fat}).
+\]
+The coefficients use the example tissue volumes and partition ratios. Tests check this balance throughout uptake and release for all four agents.
+
 
 \section{Important omissions and safety limitations}
 The simulator omits airway dead space, spontaneous effort, V/Q mismatch, shunt, diffusion limitation, nonlinear tissue partitioning, metabolism, agent interaction, nitrous-oxide concentration and second-gas effects, altitude, humidification, ventilator mechanics, scavenging, vaporizer physics, and monitoring. It also uses generic tissue-group volumes and perfusion fractions rather than a patient-specific validated model. Therefore it must not be used to select vaporizer concentrations, judge anesthetic depth, manage emergence, or guide patient care.
 
+\input{references.tex}
 \begin{thebibliography}{9}
-\bibitem{EgerModel} B. I. Eger and colleagues. Clinical pharmacokinetics of inhalational anaesthetics. \emph{Clinical Pharmacokinetics}. 1987. \url{https://pubmed.ncbi.nlm.nih.gov/3555939/}
-\bibitem{VolatileModel} S. L. Shafer and colleagues. Optimizing target control of the vessel rich group with volatile anesthetics. \emph{Anesthesia \& Analgesia}. 2018. \url{https://pmc.ncbi.nlm.nih.gov/articles/PMC6309525/}
-\bibitem{SevoLabel} DailyMed. Sevoflurane prescribing information: blood/gas solubility and reference MAC. \url{https://dailymed.nlm.nih.gov/dailymed/fda/fdaDrugXsl.cfm?setid=ea8bf997-2c71-4014-b18d-4f7ab45dfa19&type=display}
+\sourceentry{PMID3555939}
+\sourceentry{PMID29931573}
+\sourceentry{SevoLabel}
 \end{thebibliography}
 \end{document}

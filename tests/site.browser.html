@@ -99,6 +99,41 @@
             'inhalational reset restores the original delivery',
             d.getElementById('fractionPlot').data[0].y[0] === before,
           );
+
+          frame.style.width = '320px';
+          await new Promise((resolve) =>
+            app.requestAnimationFrame(() => app.requestAnimationFrame(resolve)),
+          );
+          await pause(450);
+          check(
+            'Inhalational plots fit at 320 px after resize ' +
+              [
+                d.documentElement.scrollWidth,
+                app.innerWidth,
+                ...[...d.querySelectorAll('.plot')].map((el) => [
+                  el._fullLayout.width,
+                  el.clientWidth,
+                ]),
+              ],
+            d.documentElement.scrollWidth <= app.innerWidth &&
+              [...d.querySelectorAll('.plot')].every(
+                (el) => el._fullLayout.width <= el.clientWidth + 1,
+              ),
+          );
+          const slider = d.getElementById('sample');
+          slider.value = '1300';
+          slider.dispatchEvent(new app.Event('input'));
+          check(
+            'Keyboard inspector reports washout and signed exchange',
+            d.getElementById('sampleValues').textContent.includes('65 min') &&
+              d.getElementById('sampleValues').textContent.includes('Exchange -'),
+          );
+          d.getElementById('fgf').value = '';
+          d.getElementById('fgf').dispatchEvent(new app.Event('input'));
+          check(
+            'Missing inputs hide stale washout',
+            d.querySelector('.workspace').hidden && d.getElementById('inputError').textContent,
+          );
           document.body.dataset.result = 'passed';
         } catch (error) {
           checks.push(`FAIL ${error.message}`);

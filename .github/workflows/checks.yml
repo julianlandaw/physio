@@ -16,3 +16,10 @@ jobs:
           python-version: '3.12'
       - run: npm ci
       - run: npm run check
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      - run: python3 scripts/build_notes.py --check
+      - run: npm run package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: physio-static-site
+          path: dist/physio.zip

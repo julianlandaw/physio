@@ -96,6 +96,46 @@
             'resizing charts leaves predictions unchanged',
             JSON.stringify(app.eval('lastResult.lossTimes')) === results,
           );
+
+          for (const [id, value] of [
+            ['lossstep', ''],
+            ['lossstep', '0'],
+            ['lossstep', '-1'],
+            ['lossstep', '0.001'],
+            ['lossstep', '51'],
+            ['npoints', '200000'],
+            ['taupoints', '1'],
+            ['tmax', '0'],
+            ['k10', '-1'],
+          ]) {
+            const field = input(id),
+              old = field.value;
+            field.value = value;
+            field.dispatchEvent(new app.Event('input'));
+            input('runBtn').click();
+            check(
+              'Invalid ' + id + ' ' + value + ' blocks stale exports',
+              input('downloadTimes').disabled &&
+                input('showTable').disabled &&
+                input('status').textContent.startsWith('Error') &&
+                !app.eval('lastResult'),
+            );
+            field.value = old;
+          }
+          input('npoints').value = 90;
+          input('runBtn').click();
+          input('npoints').value = 5;
+          input('lossstep').value = 11;
+          input('maxloss').value = 33;
+          input('runBtn').click();
+          for (let tries = 0; tries < 100 && !app.eval('lastResult'); tries++)
+            await new Promise((r) => setTimeout(r, 20));
+          check(
+            'Only latest calculation can publish and CSV always includes 50%',
+            app.eval(
+              "lastResult.T.length===5 && timesCSV(lastResult).includes('time_to_50pct_loss_min') && timesCSV(lastResult).includes('illustrative_unverified')",
+            ),
+          );
           document.body.dataset.result = 'passed';
         } catch (error) {
           checks.push(`FAIL ${error.message}`);

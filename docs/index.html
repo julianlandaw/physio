@@ -17,12 +17,12 @@
     <!-- Navbar -->
     <nav class="navbar navbar-expand-lg fixed-top navbar-light">
       <div class="container">
-        <a class="navbar-brand" href="#"><img src="assets/imgs/chaos.jpeg" alt="" /></a>
+        <a aria-label="Physio home" class="navbar-brand" href="index.html"
+          ><img src="assets/imgs/chaos.jpeg" alt=""
+        /></a>
         <button
           class="navbar-toggler"
           type="button"
-          data-toggle="collapse"
-          data-target="#navbarNav"
           aria-controls="navbarNav"
           aria-expanded="false"
           aria-label="Toggle navigation"
@@ -38,6 +38,34 @@
       </div>
     </nav>
 
+    <section class="lessons" aria-labelledby="lessonHeading">
+      <div class="container">
+        <div class="card">
+          <h1 id="lessonHeading">Explore a simulation</h1>
+          <p>Choose a teaching example and change one variable. Use fictional inputs only.</p>
+          <ul class="lesson-links">
+            <li>
+              <a href="Respiratory/ventilator_simulator.html">Mechanical ventilation</a>Change I:E
+              from 2:1 to 1:2 and watch the expiratory flow.
+            </li>
+            <li>
+              <a href="Pharmacology/threecompartmentmodel.html"
+                >Three-compartment pharmacokinetics</a
+              >Compare the peak plasma and effect-site times after a bolus.
+            </li>
+            <li>
+              <a href="Pharmacology/csht_three_compartment_web_simulator.html"
+                >Context-sensitive half-time</a
+              >Compare the 50% line after short and long infusions.
+            </li>
+            <li>
+              <a href="Pharmacology/inhalational_anesthesia.html">Inhalational anesthesia</a>Turn
+              off the vaporizer early and look for gas returning from the tissues.
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
     <!-- Respiratory Section -->
     <section id="respiratory">
       <div class="container">
@@ -156,7 +184,6 @@
     </div>
 
     <!-- JS -->
-    <script src="assets/vendors/jquery/jquery-3.4.1.js"></script>
-    <script src="assets/vendors/bootstrap/bootstrap.bundle.js"></script>
+    <script src="assets/js/navigation.js"></script>
   </body>
 </html>

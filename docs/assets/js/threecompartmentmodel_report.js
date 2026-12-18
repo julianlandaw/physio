@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 Julian W. Landaw | SPDX-License-Identifier: MIT */
 
-function updatePdfDoseProtocol(params, schedule) {
+function updatePdfDoseProtocol({ params, schedule, state }) {
   const container = document.getElementById('pdfDoseProtocol');
   if (!container) return;
   container.textContent = '';
@@ -41,33 +41,30 @@ function updatePdfDoseProtocol(params, schedule) {
   protocol.textContent = `Simulation duration: ${formatTime(params.tfinal)}.`;
   container.appendChild(protocol);
 
-  const tci = getTciConfig();
+  const tci = state.tci;
   if (tci.enabled) {
     addTable(
       'Educational target-controlled infusion settings',
       [
         'Target compartment',
-        `Initial target (${currentUnit.name})`,
-        `Maximum rate (${currentInfusionUnit.name})`,
+        `Initial target (${state.units.conc})`,
+        `Maximum rate (${state.units.infusion})`,
         'Infusion stop',
       ],
       [
         [
           tci.targetType === 'ce' ? 'Effect site (Ce)' : 'Plasma (Cp)',
           formatInputValue(tci.target),
-          formatInputValue(Number(document.getElementById('tciMaxRate')?.value)),
+          formatInputValue(tci.maxRate),
           formatTime(Math.min(tci.stopTime, params.tfinal)),
         ],
       ],
     );
-    if (tci.targetChanges.length) {
+    if (tci.changes.length) {
       addTable(
         'TCI target changes',
-        ['Time', `New target (${currentUnit.name})`],
-        getTciTargetChanges().map((change) => [
-          formatTime(change.time),
-          formatInputValue(change.target),
-        ]),
+        ['Time', `New target (${state.units.conc})`],
+        tci.changes.map((change) => [formatTime(change.time), formatInputValue(change.target)]),
       );
     }
     const note = document.createElement('p');
@@ -81,7 +78,7 @@ function updatePdfDoseProtocol(params, schedule) {
   if (schedule?.enabled) {
     addTable(
       'Bolus events',
-      ['Time', `Dose (${currentBolusUnit.name})`, 'Duration'],
+      ['Time', `Dose (${state.units.bolus})`, 'Duration'],
       (schedule.boluses || []).map((event) => [
         formatTime(event.time),
         formatInputValue(event.dose),
@@ -90,7 +87,7 @@ function updatePdfDoseProtocol(params, schedule) {
     );
     addTable(
       'Infusion segments',
-      ['Start', 'End', `Rate (${currentInfusionUnit.name})`],
+      ['Start', 'End', `Rate (${state.units.infusion})`],
       (schedule.infusions || []).map((event) => [
         formatTime(event.start),
         formatTime(event.end),
@@ -107,41 +104,46 @@ function updatePdfDoseProtocol(params, schedule) {
 
   addTable(
     'Bolus',
-    ['Start', `Dose (${currentBolusUnit.name})`, 'Duration'],
-    [[formatTime(0), formatInputValue(parseFloatSafe(bnum.value, 0)), formatTime(params.tbolus)]],
+    ['Start', `Dose (${state.units.bolus})`, 'Duration'],
+    [[formatTime(0), formatInputValue(state.inputs.b), formatTime(params.tbolus)]],
   );
   addTable(
     'Infusion',
-    ['Start', 'End', `Rate (${currentInfusionUnit.name})`],
+    ['Start', 'End', `Rate (${state.units.infusion})`],
     [
       [
         formatTime(params.tbolus),
         formatTime(params.tbolus + params.tinfusion),
-        formatInputValue(parseFloatSafe(infusionnum.value, 0)),
+        formatInputValue(state.inputs.infusion),
       ],
     ],
   );
 }
 
-function updatePdfReportSummary(params, schedule) {
+function updatePdfReportSummary({ params, schedule, state }) {
   const container = document.getElementById('pdfReportMeta');
   if (!container) return;
   container.textContent = '';
-  const drug = DRUGS.find((item) => item.id === currentDrug);
-  const tci = getTciConfig();
+  const drug = DRUGS.find((item) => item.id === state.drug);
+  const tci = state.tci;
   const items = [
     [
       'Drug/model',
-      drug ? `${drug.label}${presetIsModified ? ' — modified parameters' : ''}` : 'Custom model',
+      drug
+        ? `${drug.label}${state.presetModified ? ' — modified parameters' : ''}`
+        : 'Custom model',
     ],
     ['Patient weight', `${formatInputValue(params.weightKg)} kg`],
     ['Simulation duration', `${formatInputValue(params.tfinal)} min`],
-    ['PK inputs', getPkInputMode() === 'microconstants' ? 'Microconstants' : 'Clearance & volumes'],
+    [
+      'PK inputs',
+      state.pk.inputMode === 'microconstants' ? 'Microconstants' : 'Clearance & volumes',
+    ],
     [
       'Model revision',
-      `${currentProvenance().modelId} · ${currentProvenance().modelRevision || 'not recorded'}`,
+      `${state.provenance.modelId} · ${state.provenance.modelRevision || 'not recorded'}`,
     ],
-    ['Source review', currentProvenance().reviewStatus],
+    ['Source review', state.provenance.reviewStatus],
     [
       'Delivery strategy',
       tci.enabled
@@ -160,17 +162,26 @@ function updatePdfReportSummary(params, schedule) {
   });
 }
 
+function preparePrint() {
+  const valid =
+    latestSimulationContext &&
+    !document.getElementById('exportPdfBtn').disabled &&
+    validateSimulationInputs() &&
+    JSON.stringify(getCurrentState()) === JSON.stringify(latestSimulationContext.state);
+  document.body.classList.toggle('invalid-print', !valid);
+  if (!valid) return false;
+  updatePdfReportSummary(latestSimulationContext);
+  updatePdfDoseProtocol(latestSimulationContext);
+  document.getElementById('pdfGeneratedAt').textContent =
+    'Generated ' + new Date().toLocaleString();
+  return true;
+}
 function exportSimulationPdf() {
-  if (latestPdfContext) updatePdfDoseProtocol(latestPdfContext.params, latestPdfContext.schedule);
+  if (!preparePrint()) return;
   const expandableSections = $$(
     '.distribution-details, .model-details, .regimen-more, .regimen-model-details',
   );
   const priorStates = expandableSections.map((section) => section.open);
-  const generatedAt = document.getElementById('pdfGeneratedAt');
-  if (generatedAt) {
-    generatedAt.textContent = `Generated ${new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date())}`;
-  }
-
   document.body.classList.add('print-report');
   expandableSections.forEach((section) => {
     section.open = true;
@@ -182,7 +193,8 @@ function exportSimulationPdf() {
       const el = document.getElementById(id);
       if (el && window.Plotly) Plotly.Plots.resize(el);
     });
-    window.print();
+    if (preparePrint()) window.print();
+    else window.dispatchEvent(new Event('afterprint'));
   }, 120);
 
   window.addEventListener(

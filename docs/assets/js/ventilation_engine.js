@@ -64,6 +64,7 @@ const Ventilation = (() => {
       errors.push({ field: 'mode', message: 'Choose a supported ventilation mode.' });
     for (const [field, [min, max]] of Object.entries(limits)) {
       if (
+        (field.startsWith('event') && p.eventType === 'none') ||
         ((field === 'VT' || field === 'HF') && p.mode === 'pcv') ||
         (field === 'PC' && p.mode === 'vcv')
       )
@@ -82,7 +83,7 @@ const Ventilation = (() => {
       errors.push({ field: 'capnogramShape', message: 'Choose a supported capnogram shape.' });
     if (!Object.hasOwn(VentilationScenarios.catalog, p.eventType))
       errors.push({ field: 'eventType', message: 'Choose a supported event.' });
-    if (!['regional', 'common'].includes(p.eventLocation))
+    if (p.eventType === 'mucus-plug' && !['regional', 'common'].includes(p.eventLocation))
       errors.push({ field: 'eventLocation', message: 'Choose an obstruction location.' });
     if (p.mode === 'vcv' && p.pressureLimit > 0 && p.pressureLimit <= p.PEEP)
       errors.push({

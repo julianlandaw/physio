@@ -3,6 +3,7 @@ let ventPatient = null;
 let ventPatientLoadError = '';
 function resetVentPatient() {
   ventPatient = null;
+  ventElement('sharePatient').checked = false;
   ventPatientLoadError = '';
   ventElement('patientAge').value = ventElement('patientWeight').value = '';
   ventElement('patientVolume').value = '6';
@@ -68,6 +69,7 @@ function renderVentPatient() {
 }
 function initVentPatientUI() {
   ventElement('keepTi').addEventListener('change', renderVentPatient);
+  ventElement('sharePatient').addEventListener('change', updateVentURL);
   const query = ventQuery.get('patient');
   if (query) {
     try {
@@ -81,6 +83,7 @@ function initVentPatientUI() {
         };
       if (VentilationPatient.validate(profile).length) throw Error('Invalid profile');
       ventPatient = profile;
+      ventElement('sharePatient').checked = true;
       ventElement('patientAge').value = profile.age;
       ventElement('patientWeight').value = profile.ibw;
       ventElement('patientVolume').value = profile.mlPerKg;
@@ -94,15 +97,11 @@ function initVentPatientUI() {
     ventElement(id).addEventListener(
       id === 'patientAge' || id === 'patientWeight' ? 'input' : 'change',
       () => {
-        const profile = readVentPatient();
         ventPatientLoadError = '';
-        ventElement('patientApplied').textContent = '';
-        ventPatient = VentilationPatient.validate(profile).length ? null : profile;
+        ventElement('patientApplied').textContent = ventPatient
+          ? 'Preview only. The previous example remains applied.'
+          : '';
         renderVentPatient();
-        if (ventRun) {
-          renderVentMetrics();
-          updateVentURL();
-        }
       },
     );
   ventElement('applyPatient').addEventListener('click', () => {

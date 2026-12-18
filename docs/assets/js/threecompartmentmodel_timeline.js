@@ -18,8 +18,11 @@ function getTimelineEventDetails(segment, schedule) {
 function getSelectedTimelineEvent(schedule = getScheduleFromDOM()) {
   if (!selectedTimelineEvent || !schedule?.enabled) return null;
   const events = selectedTimelineEvent.type === 'bolus' ? schedule.boluses : schedule.infusions;
-  const event = events?.[selectedTimelineEvent.index];
-  return event ? { ...selectedTimelineEvent, event } : null;
+  const index = selectedTimelineEvent.id
+    ? events.findIndex((e) => e.id === selectedTimelineEvent.id)
+    : selectedTimelineEvent.index;
+  const event = events?.[index];
+  return event ? { ...selectedTimelineEvent, index, event } : null;
 }
 
 function renderTimelineEventEditor(schedule = getScheduleFromDOM()) {
@@ -58,12 +61,17 @@ function renderTimelineEventEditor(schedule = getScheduleFromDOM()) {
   }
 }
 
-function selectTimelineEvent(type, index) {
-  if (!getScheduleFromDOM().enabled && !validateSimulationInputs()) return;
+function selectTimelineEvent(type, index, id) {
+  if (!validateSimulationInputs()) {
+    setResultsValidity(false);
+    return;
+  }
   const schedule = getEditableTimelineSchedule();
   const events = type === 'bolus' ? schedule.boluses : schedule.infusions;
   if (!Number.isInteger(index) || index < 0 || index >= events.length) return;
-  selectedTimelineEvent = { type, index };
+  if (id) index = events.findIndex((e) => e.id === id);
+  if (index < 0) return;
+  selectedTimelineEvent = { type, index, id: events[index].id };
   if (!getScheduleFromDOM().enabled) {
     setScheduleToDOM(schedule);
     disableLegacyBolusInfusionInputs(true);
@@ -76,6 +84,10 @@ function selectTimelineEvent(type, index) {
 }
 
 function saveSelectedTimelineEvent() {
+  if (!validateSimulationInputs()) {
+    setResultsValidity(false);
+    return;
+  }
   const schedule = getEditableTimelineSchedule();
   const selected = getSelectedTimelineEvent(schedule);
   if (!selected) return;
@@ -111,6 +123,10 @@ function saveSelectedTimelineEvent() {
 }
 
 function duplicateSelectedTimelineEvent() {
+  if (!validateSimulationInputs()) {
+    setResultsValidity(false);
+    return;
+  }
   const schedule = getEditableTimelineSchedule();
   const selected = getSelectedTimelineEvent(schedule);
   if (!selected) return;
@@ -136,9 +152,9 @@ function duplicateSelectedTimelineEvent() {
 
 function deleteSelectedTimelineEvent() {
   if (!selectedTimelineEvent) return;
-  const { type, index } = selectedTimelineEvent;
+  const { type, index, id } = selectedTimelineEvent;
   selectedTimelineEvent = null;
-  removeTimelineEvent(type, index);
+  removeTimelineEvent(type, index, id);
 }
 
 function getTimelineTimeFromPointer(event, track) {
@@ -181,6 +197,30 @@ function timelineDefaultInfusionRate(schedule) {
 }
 
 function commitTimelineSchedule(schedule, message) {
+  if (!validateSimulationInputs()) {
+    setResultsValidity(false);
+    return;
+  }
+  // Merge edits by identity and preserve raw zero-dose rows and table order.
+  for (const type of ['bolus', 'infusion']) {
+    const key = type === 'bolus' ? 'boluses' : 'infusions';
+    const rows = schedule[key].map((event) => scheduleEntry(type, event));
+    if (selectedTimelineEvent?.type === type)
+      selectedTimelineEvent.id = rows[selectedTimelineEvent.index]?.id;
+    if (!document.getElementById('useSchedule').checked) {
+      schedule[key] = rows;
+      continue;
+    }
+    const edits = new Map(rows.map((row) => [row.id, row]));
+    const merged = [];
+    for (const raw of scheduleList(type)) {
+      if (edits.has(raw.id)) {
+        merged.push(edits.get(raw.id));
+        edits.delete(raw.id);
+      } else if (Number(raw[type === 'bolus' ? 'dose' : 'rate']) === 0) merged.push(raw);
+    }
+    schedule[key] = merged.concat([...edits.values()]);
+  }
   document.getElementById('tciEnabled').checked = false;
   setScheduleToDOM(schedule);
   disableLegacyBolusInfusionInputs(true);
@@ -189,10 +229,16 @@ function commitTimelineSchedule(schedule, message) {
   setSimulationStatus(message, 'ok');
 }
 
-function removeTimelineEvent(type, index) {
+function removeTimelineEvent(type, index, id) {
+  if (!validateSimulationInputs()) {
+    setResultsValidity(false);
+    return;
+  }
   const schedule = getEditableTimelineSchedule();
   const events = type === 'bolus' ? schedule.boluses : schedule.infusions;
   if (!Number.isInteger(index) || index < 0 || index >= events.length) return;
+  if (id) index = events.findIndex((e) => e.id === id);
+  if (index < 0) return;
   events.splice(index, 1);
   selectedTimelineEvent = null;
   commitTimelineSchedule(
@@ -263,11 +309,16 @@ function ensureTimelineEditor() {
         selectTimelineEvent(
           start.segment.dataset.eventType,
           Number(start.segment.dataset.eventIndex),
+          start.segment.dataset.eventId,
         );
       }
       return;
     }
 
+    if (!validateSimulationInputs()) {
+      setResultsValidity(false);
+      return;
+    }
     const schedule = getEditableTimelineSchedule();
     if (dragging) {
       const infusionStart = Math.min(start.time, endTime);
@@ -319,7 +370,16 @@ function ensureTimelineEditor() {
     if (!segment || !['Enter', ' ', 'Delete', 'Backspace'].includes(event.key)) return;
     event.preventDefault();
     if (['Delete', 'Backspace'].includes(event.key))
-      removeTimelineEvent(segment.dataset.eventType, Number(segment.dataset.eventIndex));
-    else selectTimelineEvent(segment.dataset.eventType, Number(segment.dataset.eventIndex));
+      removeTimelineEvent(
+        segment.dataset.eventType,
+        Number(segment.dataset.eventIndex),
+        segment.dataset.eventId,
+      );
+    else
+      selectTimelineEvent(
+        segment.dataset.eventType,
+        Number(segment.dataset.eventIndex),
+        segment.dataset.eventId,
+      );
   });
 }

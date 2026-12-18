@@ -329,6 +329,65 @@ const VentilationScenarios = (() => {
       s.index,
     );
   }
+  function advance(p, q, e, ph, start, end, volumes, append) {
+    const isVC = p.mode === 'vcv' && ph.phase === 'inspiration';
+    const requested = matrix(
+      p,
+      q,
+      e,
+      ph.phase,
+      isVC ? (e.commonClosed && p.pressureLimit ? 'cap' : 'flow') : 'pressure',
+    );
+    if (!isVC || !p.pressureLimit || e.commonClosed) {
+      return append(start, end, volumes, requested, ph.index);
+    }
+    const needed = (v) => observe(p, requested, v, start, ph.index).p;
+    const limited = needed(volumes) > p.pressureLimit + 1e-10;
+    const control = limited ? matrix(p, q, e, ph.phase, 'cap') : requested;
+    const last = propagate(volumes, control, end - start);
+    const crossing = limited
+      ? needed(last) < p.pressureLimit - 1e-10
+      : needed(last) > p.pressureLimit + 1e-10;
+    if (!crossing) {
+      return append(start, end, volumes, control, ph.index);
+    }
+    let lo = 0,
+      hi = end - start;
+    for (let n = 0; n < 36; n++) {
+      const mid = (lo + hi) / 2,
+        over = needed(propagate(volumes, control, mid)) > p.pressureLimit;
+      if (over === limited) lo = mid;
+      else hi = mid;
+    }
+    const at = start + (lo + hi) / 2;
+    volumes = append(start, at, volumes, control, ph.index);
+    return append(
+      at,
+      end,
+      volumes,
+      limited ? requested : matrix(p, q, e, ph.phase, 'cap'),
+      ph.index,
+    );
+  }
+  function periodicStart(p, q) {
+    if (p.initial !== 'steady' || p.mode !== 'vcv' || !p.pressureLimit)
+      return VentilationRegions.initial(p, q);
+    const e = effect({ ...p, eventType: 'none' }, 0);
+    const apply = (start, end, v, control) => propagate(v, control, end - start);
+    const hold = matrix(p, q, e, 'hold', 'pressure'),
+      expire = matrix(p, q, e, 'expiration', 'pressure');
+    const ph = { phase: 'inspiration', index: 0 };
+    let v = [0, 0];
+    // Only mechanics are periodic here. CO2 has a separate warmup.
+    for (let n = 0; n < 10000; n++) {
+      const previous = v;
+      v = advance(p, q, e, ph, 0, q.Tflow, v, apply);
+      v = propagate(v, hold, q.Th);
+      v = propagate(v, expire, q.cycle - q.Ti);
+      if (v.every((x, i) => Math.abs(x - previous[i]) < 1e-11)) return v;
+    }
+    throw Error('Pressure-limited periodic start did not converge. Try startup mode.');
+  }
   function build(p, options = {}) {
     const q = Ventilation.timing(p),
       segments = [],
@@ -344,7 +403,7 @@ const VentilationScenarios = (() => {
     for (let i = 1; i * dt < p.T - EPS; i++) boundaries.push(i * dt);
     boundaries.sort((a, b) => a - b);
     const times = boundaries.filter((t, i) => !i || t - boundaries[i - 1] > EPS);
-    let volumes = options.volumes?.slice() ?? VentilationRegions.initial(p, q);
+    let volumes = options.volumes?.slice() ?? periodicStart(p, q);
     const initialVolumes = volumes.slice();
     function append(start, end, v0, control, index) {
       const v1 = propagate(v0, control, end - start);
@@ -356,46 +415,7 @@ const VentilationScenarios = (() => {
         end = times[i],
         ph = phaseAt(q, (start + end) / 2),
         e = effect(p, (start + end) / 2);
-      const isVC = p.mode === 'vcv' && ph.phase === 'inspiration';
-      const requested = matrix(
-        p,
-        q,
-        e,
-        ph.phase,
-        isVC ? (e.commonClosed && p.pressureLimit ? 'cap' : 'flow') : 'pressure',
-      );
-      if (!isVC || !p.pressureLimit || e.commonClosed) {
-        volumes = append(start, end, volumes, requested, ph.index);
-        continue;
-      }
-      const needed = (v) => observe(p, requested, v, start, ph.index).p;
-      const limited = needed(volumes) > p.pressureLimit + 1e-10;
-      const control = limited ? matrix(p, q, e, ph.phase, 'cap') : requested;
-      const last = propagate(volumes, control, end - start);
-      const crossing = limited
-        ? needed(last) < p.pressureLimit - 1e-10
-        : needed(last) > p.pressureLimit + 1e-10;
-      if (!crossing) {
-        volumes = append(start, end, volumes, control, ph.index);
-        continue;
-      }
-      let lo = 0,
-        hi = end - start;
-      for (let n = 0; n < 36; n++) {
-        const mid = (lo + hi) / 2,
-          over = needed(propagate(volumes, control, mid)) > p.pressureLimit;
-        if (over === limited) lo = mid;
-        else hi = mid;
-      }
-      const at = start + (lo + hi) / 2;
-      volumes = append(start, at, volumes, control, ph.index);
-      volumes = append(
-        at,
-        end,
-        volumes,
-        limited ? requested : matrix(p, q, e, ph.phase, 'cap'),
-        ph.index,
-      );
+      volumes = advance(p, q, e, ph, start, end, volumes, append);
     }
     const run = {
       settings: p,
@@ -457,6 +477,8 @@ const VentilationScenarios = (() => {
     }
     run.co2Balance = gas.read();
     const count = Math.ceil((p.T - EPS) / q.cycle);
+    let segmentIndex = 0,
+      pos = 0;
     for (let index = 0; index < count; index++) {
       const start = index * q.cycle,
         end = (index + 1) * q.cycle,
@@ -464,7 +486,8 @@ const VentilationScenarios = (() => {
       const a = sample(run, start, 'right'),
         ei = sample(run, Math.min(p.T, start + q.Ti), 'left'),
         z = sample(run, Math.min(end, p.T), 'left');
-      const parts = segments.filter((s) => s.index === index);
+      const parts = [];
+      while (segments[segmentIndex]?.index === index) parts.push(segments[segmentIndex++]);
       let integral = 0,
         peak = p.PEEP;
       for (const s of parts) {
@@ -506,8 +529,7 @@ const VentilationScenarios = (() => {
         EstimatedPaCO2: null,
       };
       if (complete) {
-        let pos = run.t.length - 1;
-        while (pos > 0 && run.t[pos] > end + EPS) pos--;
+        while (pos + 1 < run.t.length && run.t[pos + 1] <= end + EPS) pos++;
         m.EtCO2 = run.co2[pos];
         m.EstimatedPaCO2 =
           m.EtCO2 == null || p.eventType !== 'none' ? null : m.EtCO2 + p.CO2Gradient;
@@ -552,8 +574,18 @@ const VentilationScenarios = (() => {
     const key = JSON.stringify({ ...base, T: 0 });
     if (warmCache.has(key)) return warmCache.get(key);
     const q = Ventilation.timing(base),
-      v = VentilationRegions.initial(base, q);
-    const vt = VentilationRegions.breath(base, q, 0, v).metrics.VT,
+      v = periodicStart(base, q);
+    const ei = advance(
+      base,
+      q,
+      effect(base, 0),
+      { phase: 'inspiration', index: 0 },
+      0,
+      q.Tflow,
+      v,
+      (start, end, v0, c) => propagate(v0, c, end - start),
+    );
+    const vt = (ei[0] + ei[1] - v[0] - v[1]) * 1000,
       VA = (Math.max(0, vt - base.VD) * base.RR) / 1000;
     const guess = VA > 0 ? (0.863 * base.VCO2) / VA : base.CO2Initial;
     const P = guess >= 5 && guess <= 100 ? guess : base.CO2Initial;

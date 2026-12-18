@@ -27,7 +27,7 @@ const MAIN_INPUT_LINKS = {
 
 const MAX_VISIBLE_SCHEDULE_SEGMENTS = 80;
 let tciImportSession = null;
-let latestPdfContext = null;
+
 let chartRevision = 0;
 let schedulePage = 0;
 const SCHEDULE_PAGE_SIZE = 50;
@@ -303,8 +303,7 @@ const INFUSION_UNIT_ORDER = [
 ];
 
 function getWeightKg() {
-  const w = parseFloatSafe(weightnum?.value, 70);
-  return Number.isFinite(w) && w > 0 ? w : 70;
+  return weightnum.valueAsNumber;
 }
 
 function populateUnitSelect(selectEl, unitsMap, order) {
@@ -329,6 +328,10 @@ function setBolusUnit(unitName, preserveValues = true) {
   const previousUnit = currentBolusUnit;
   const nextUnit = BOLUSUNITS[unitName] || BOLUSUNITS['mg/kg'];
   if (preserveValues && previousUnit.name !== nextUnit.name) {
+    if (!(getWeightKg() > 0) && previousUnit.perKg !== nextUnit.perKg) {
+      bolusUnitSelect.value = previousUnit.name;
+      return;
+    }
     const weightKg = getWeightKg();
     const convert = (value) =>
       convertMgKgToBolusValue(
@@ -350,6 +353,10 @@ function setInfusionUnit(unitName, preserveValues = true) {
   const previousUnit = currentInfusionUnit;
   const nextUnit = INFUSIONUNITS[unitName] || INFUSIONUNITS['mg/kg/min'];
   if (preserveValues && previousUnit.name !== nextUnit.name) {
+    if (!(getWeightKg() > 0) && previousUnit.perKg !== nextUnit.perKg) {
+      infusionUnitSelect.value = previousUnit.name;
+      return;
+    }
     const weightKg = getWeightKg();
     const convert = (value) =>
       convertMgKgMinToInfusionValue(
@@ -734,9 +741,11 @@ function replaceWithTciOriginal(simplified = false) {
   );
 }
 
-function updateRegimenOverview(params, schedule) {
-  const drug = DRUGS.find((d) => d.id === currentDrug);
-  const drugLabel = drug ? `${drug.label}${presetIsModified ? ' — modified' : ''}` : 'Custom model';
+function updateRegimenOverview({ params, schedule, tci, state }) {
+  const drug = DRUGS.find((d) => d.id === state.drug);
+  const drugLabel = drug
+    ? `${drug.label}${state.presetModified ? ' — modified' : ''}`
+    : 'Custom model';
   const setText = (id, value) => {
     const el = document.getElementById(id);
     if (el) el.textContent = value;
@@ -745,15 +754,15 @@ function updateRegimenOverview(params, schedule) {
   setText('summaryWeight', `${formatInputValue(params.weightKg)} kg`);
   setText(
     'summaryModel',
-    getPkInputMode() === 'microconstants' ? 'Microconstants' : 'Clearance & volumes',
+    state.pk.inputMode === 'microconstants' ? 'Microconstants' : 'Clearance & volumes',
   );
   const sourceText =
-    currentProvenance().notes ||
-    currentProvenance().reviewStatus ||
+    state.provenance.notes ||
+    state.provenance.reviewStatus ||
     'Custom parameters — review volumes, clearances, effect-site rate, units, and source assumptions before interpreting this simulation.';
   setText(
     'summarySource',
-    presetIsModified
+    state.presetModified
       ? `${sourceText} PK/effect-site parameters have been modified; preset therapeutic ranges are hidden.`
       : sourceText,
   );
@@ -761,7 +770,7 @@ function updateRegimenOverview(params, schedule) {
 
   let segments = [];
   let description = '';
-  const tci = getTciConfig();
+
   const plotCaption = document.getElementById('primaryPlotCaption');
   if (plotCaption) {
     plotCaption.textContent =
@@ -775,7 +784,7 @@ function updateRegimenOverview(params, schedule) {
     const compartment = tci.targetType === 'ce' ? 'effect-site (Ce)' : 'plasma (Cp)';
     const stopTime = Math.min(tci.stopTime, params.tfinal);
     const changes = tci.targetChanges.length;
-    description = `Educational TCI · ${compartment} initial target ${formatInputValue(tci.target)} ${currentUnit.name}${changes ? ` · ${changes} target change${changes === 1 ? '' : 's'}` : ''} · stop ${formatInputValue(stopTime)} min · maximum ${formatInputValue(Number(document.getElementById('tciMaxRate')?.value))} ${currentInfusionUnit.name}`;
+    description = `Educational TCI · ${compartment} initial target ${formatInputValue(tci.target)} ${state.units.conc}${changes ? ` · ${changes} target change${changes === 1 ? '' : 's'}` : ''} · stop ${formatInputValue(stopTime)} min · maximum ${formatInputValue(state.tci.maxRate)} ${state.units.infusion}`;
     segments = [{ start: 0, end: stopTime, type: 'infusion', index: -1, label: 'Educational TCI' }];
   } else if (schedule?.enabled) {
     const boluses = schedule.boluses || [];
@@ -803,7 +812,7 @@ function updateRegimenOverview(params, schedule) {
       })),
     ];
   } else {
-    description = `Bolus ${formatInputValue(parseFloatSafe(bnum.value, 0))} ${currentBolusUnit.name} over ${formatInputValue(params.tbolus)} min · infusion ${formatInputValue(parseFloatSafe(infusionnum.value, 0))} ${currentInfusionUnit.name} for ${formatInputValue(params.tinfusion)} min`;
+    description = `Bolus ${formatInputValue(state.inputs.b)} ${state.units.bolus} over ${formatInputValue(params.tbolus)} min · infusion ${formatInputValue(state.inputs.infusion)} ${state.units.infusion} for ${formatInputValue(params.tinfusion)} min`;
     segments = [
       { start: 0, end: params.tbolus, type: 'bolus', index: 0, label: 'Bolus' },
       {
@@ -851,6 +860,8 @@ function updateRegimenOverview(params, schedule) {
     marker.className = `dose-timeline__segment dose-timeline__segment--${segment.type}${segment.summary ? ' dose-timeline__segment--summary' : ''}`;
     marker.dataset.eventType = segment.type;
     marker.dataset.eventIndex = String(segment.index);
+    const row = (segment.type === 'bolus' ? schedule.boluses : schedule.infusions)[segment.index];
+    if (row?.id) marker.dataset.eventId = row.id;
     marker.style.left = `${(start / params.tfinal) * 100}%`;
     marker.style.width = `${Math.max(1.2, ((Math.max(end, start) - start) / params.tfinal) * 100)}%`;
     const eventDetails = segment.summary
@@ -881,8 +892,7 @@ function updateRegimenOverview(params, schedule) {
   track.dataset.tciMode = String(tci.enabled);
   renderTimelineEventEditor(tci.enabled ? { enabled: false } : schedule);
   updateMainDoseEditor(tci.enabled ? { enabled: true, boluses: [], infusions: [] } : schedule);
-  latestPdfContext = { params, schedule };
-  updatePdfReportSummary(params, schedule);
+  updatePdfReportSummary(latestSimulationContext);
 }
 
 function updateMainDoseEditor(schedule) {
@@ -1153,7 +1163,7 @@ function scheduleCounts(schedule) {
 }
 
 function getCurrentState(name = 'Current') {
-  return {
+  const state = {
     id: 'live',
     name,
     drug: currentDrug,
@@ -1200,11 +1210,22 @@ function getCurrentState(name = 'Current') {
       ke0: Number.isFinite(parseFloat(ke0num.value)) ? parseFloat(ke0num.value) : 0,
     },
   };
+  // Keep incomplete edits in history. Portable snapshots contain valid inactive fields.
+  if (!state.tci.enabled) {
+    const { tci } = state;
+    for (const key of ['target', 'stopTime', 'maxRate']) tci[key] = Math.max(0, tci[key]);
+    if (tciTargetChangeErrors(tci.changes, tci.stopTime).length) tci.changes = [];
+  }
+  if (state.tci.enabled || state.schedule.enabled)
+    for (const key of ['b', 'tbolus', 'infusion', 'tinfusion'])
+      state.inputs[key] = Math.max(0, state.inputs[key]);
+  return state;
 }
 
 function renderStrategyList() {
   const list = document.getElementById('strategyList');
   if (!list) return;
+  document.getElementById('addStrategyBtn').disabled = strategies.length >= MAX_STRATEGIES;
   if (!strategies.length) {
     list.innerHTML = '<div class="list-group-item text-muted">No saved strategies yet.</div>';
     return;
@@ -1235,6 +1256,10 @@ function renderStrategyList() {
 }
 
 function captureCurrentStrategy() {
+  if (strategies.length >= MAX_STRATEGIES) {
+    setSimulationStatus('Remove a strategy before saving another (limit 50).', 'error');
+    return;
+  }
   if (!validateSimulationInputs()) return;
   const live = getCurrentState();
   const n = strategies.length + 1;
@@ -1494,28 +1519,16 @@ function dfsolve() {
   if (getPkInputMode() === 'microconstants') syncClearanceInputsFromMicroInputs();
   else syncMicroInputsFromClearanceInputs();
 
-  const pk = getPkParametersFromInputs();
-  const params = {};
-  params.Vd1 = pk.V1; // mL/kg
-  params.Vd2 = pk.V2; // mL/kg, derived in microconstant mode
-  params.Vd3 = pk.V3; // mL/kg, derived in microconstant mode
-  params.Cl = pk.Cl; // mL/kg/min
-
-  params.tbolus = Math.max(0, parseFloatSafe(tbolusnum.value, 0));
-  params.tinfusion = Math.max(0, parseFloatSafe(tinfusionnum.value, 0));
-  params.weightKg = getWeightKg();
-  params.initialp = parseFloatSafe(initialpnum.value, 0);
-  params.tfinal = parseFloatSafe(tfinalnum.value, 240);
-  params.ke0 = Number.isFinite(parseFloat(ke0num.value)) ? parseFloat(ke0num.value) : 0;
-
-  const schedule = getScheduleFromDOM();
-  const tci = getTciConfig();
   const state = getCurrentState();
   const result = getSimulationResult(state);
+  const pk = resolvePkParameters(state.pk);
+  const params = { ...state.inputs, ...pk, weightKg: state.patient.weightKg };
+  const schedule = state.schedule;
+  const tci = { ...state.tci, ...result.input.tci };
   const { simulation } = result;
   latestSimulationContext = { state, result, params, schedule, tci };
   setResultsValidity(true);
-  updateRegimenOverview(params, schedule);
+  updateRegimenOverview(latestSimulationContext);
 
   renderSimulationCharts(simulation, params, schedule, tci);
   renderSimulationResults(simulation, params, pk, result);
@@ -1861,6 +1874,28 @@ function wireInputs() {
   );
 
   pkInputModeSelect?.addEventListener('change', () => {
+    const next = getPkInputMode();
+    pkInputModeSelect.value = next === 'microconstants' ? 'clearance' : 'microconstants';
+    validateSimulationInputs();
+    if (
+      [
+        Vd1num,
+        Vd2num,
+        Vd3num,
+        Q2num,
+        Q3num,
+        Clnum,
+        k10inputnum,
+        k12inputnum,
+        k13inputnum,
+        k21inputnum,
+        k31inputnum,
+      ].some((el) => el.classList.contains('is-invalid'))
+    ) {
+      setResultsValidity(false);
+      return;
+    }
+    pkInputModeSelect.value = next;
     if (getPkInputMode() === 'microconstants') syncMicroInputsFromClearanceInputs();
     else syncClearanceInputsFromMicroInputs();
     updatePkInputVisibility();
@@ -1966,9 +2001,21 @@ function wireInputs() {
   initRegimenFiles();
   initTciTargetSchedule();
   initSimulationInspection();
-  window.addEventListener('beforeprint', () => {
-    if (latestPdfContext) updatePdfDoseProtocol(latestPdfContext.params, latestPdfContext.schedule);
-  });
+  window.addEventListener('beforeprint', preparePrint);
+  document.addEventListener(
+    'input',
+    (event) => {
+      const el = event.target;
+      if (
+        el.matches('input[type=number]') &&
+        (HISTORY_FIELD_IDS.includes(el.id) ||
+          Object.hasOwn(MAIN_INPUT_LINKS, el.id) ||
+          el.closest('#bolusEventsTable,#infusionEventsTable,#tciTargetChanges'))
+      )
+        setResultsValidity(false);
+    },
+    true,
+  );
   updatePkInputVisibility();
   syncMicroInputsFromClearanceInputs();
   reset();

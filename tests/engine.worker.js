@@ -146,6 +146,58 @@ try {
       ),
     );
   }
+
+  const single = { V1: 1, k10: 0.1, k12: 0, k21: 0, k13: 0, k31: 0 };
+  for (const time of [0.95, 1]) {
+    const sim = simulatePkModel({
+      pk: single,
+      ke0: 1,
+      initialConcentration: 0,
+      finalTime: 1,
+      dosingPlan: {
+        instantEvents: [
+          { time, amount: 0.3 },
+          { time, amount: 0.7 },
+        ],
+      },
+    });
+    const points = centralSeries(sim, 1);
+    const i = points.x.indexOf(time);
+    check(
+      'simultaneous boluses plot a vertical jump at ' + time,
+      points.x[i + 1] === time && points.y[i] === 0 && points.y[i + 1] === 1,
+    );
+    check(
+      'exact exposure up to a jump at ' + time,
+      approx(computeMetrics(sim).aucCp, -Math.expm1(-0.1 * (1 - time)) / 0.1) &&
+        sim.totalDoseMgKg === 1,
+    );
+  }
+  const stop = simulatePkModel({
+    pk: single,
+    ke0: 0,
+    initialConcentration: 0,
+    finalTime: 120.5,
+    dosingPlan: { rateEvents: [{ start: 0, end: 120, rate: 1 }] },
+  });
+  check(
+    'no residual rate after stop',
+    stop.ts[stop.lastRateEndIndex] === 120 && stop.intervalRates[stop.lastRateEndIndex] === 0,
+  );
+  for (const pk of [
+    single,
+    { ...single, k12: 0.2, k21: 0.05 },
+    { ...single, k12: 0.2, k21: 0.05, k13: 0.1, k31: 0.01 },
+  ]) {
+    check(
+      'zero elimination gives infinite terminal half-life',
+      computeModelRates({ ...pk, k10: 0 }).terminalHalfLife === Infinity,
+    );
+    check(
+      'positive elimination gives finite terminal half-life',
+      computeModelRates(pk).terminalStatus === 'finite',
+    );
+  }
   self.postMessage({ passed: true, checks });
 } catch (error) {
   self.postMessage({ passed: false, checks, error: error.message });

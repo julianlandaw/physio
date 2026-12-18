@@ -7,25 +7,27 @@ import io
 import json
 from pathlib import Path
 
+if __package__:
+    from .registry_validation import validate_registry
+    from .parameter_audit import audit_csv
+else:
+    from registry_validation import validate_registry
+    from parameter_audit import audit_csv
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def generated_files():
     registry = json.loads((ROOT / "docs/Pharmacology/drug_registry.json").read_text())
 
+    validate_registry(registry)
+
     def revision(value):
         return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:16]
 
     registry["revision"] = revision(registry)
-    seen = set()
     for drug in registry["drugs"]:
-        if drug["id"] in seen:
-            raise ValueError("Duplicate drug identifier")
-        seen.add(drug["id"])
         drug["revision"] = revision({"pk": drug["pk"], "units": drug["units"]})
-        provenance = drug["provenance"]
-        if not all(provenance.get(key) for key in ("modelId", "modelName", "populationAssumptions", "reviewStatus", "references")):
-            raise ValueError(f"Incomplete provenance for {drug['id']}")
         p = drug["pk"]
         drug["microconstants"] = {
             "k10": p["Cl"] / p["Vd1"],
@@ -47,14 +49,14 @@ def generated_files():
         "drug", "display_unit", "bolus_unit", "infusion_unit", "V1_mL_per_kg",
         "V2_mL_per_kg", "V3_mL_per_kg", "Cl_mL_per_kg_min", "Q2_mL_per_kg_min",
         "Q3_mL_per_kg_min", "ke0_min^-1", "notes", "model_id", "model_name",
-        "model_revision", "registry_revision", "source_references",
+        "model_revision", "registry_revision", "source_references", "review_status",
     ])
     micros = io.StringIO()
     mwriter = csv.writer(micros, lineterminator="\n")
     mwriter.writerow([
         "drug", "k10_min^-1", "k12_min^-1", "k21_min^-1", "k13_min^-1",
         "k31_min^-1", "V1_mL_per_kg", "ke0_min^-1", "model_id",
-        "model_revision", "registry_revision",
+        "model_revision", "registry_revision", "review_status",
     ])
     for d in registry["drugs"]:
         p, u = d["pk"], d["units"]
@@ -64,13 +66,14 @@ def generated_files():
             d["note"],
             d["provenance"]["modelId"], d["provenance"]["modelName"],
             d["revision"], registry["revision"],
-            " | ".join(ref["href"] for ref in d["provenance"]["references"]),
+            " | ".join(ref["href"] for ref in d["provenance"]["references"]), d["provenance"]["reviewStatus"],
         ])
         mwriter.writerow([
             d["id"], *d["microconstants"].values(), p["Vd1"], p["ke0"],
-            d["provenance"]["modelId"], d["revision"], registry["revision"],
+            d["provenance"]["modelId"], d["revision"], registry["revision"], d["provenance"]["reviewStatus"],
         ])
     return {
+        "docs/Pharmacology/parameter_audit.csv": audit_csv(registry),
         "docs/assets/js/drug_registry.js": browser,
         "docs/Pharmacology/anesthetic_drug_pk_parameters.csv": volumes.getvalue(),
         "docs/Pharmacology/anesthetic_drug_pk_microconstants.csv": micros.getvalue(),

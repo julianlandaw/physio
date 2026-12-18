@@ -41,27 +41,42 @@ function createTciImportSession(sourceState) {
 
 function computeModelRates(pk) {
   const { k10, k12, k21, k13, k31 } = pk;
-  const matrix = math.matrix([
-    [-(k10 + k12 + k13), k21, k31],
-    [k12, -k21, 0],
-    [k13, 0, -k31],
-  ]);
-  let values = [];
+  // Similar symmetric matrix, restricted to compartments connected to V1.
+  const indices = [0];
+  if (k12 > 0 && k21 > 0) indices.push(1);
+  if (k13 > 0 && k31 > 0) indices.push(2);
+  const a = Math.sqrt(k12 * k21),
+    b = Math.sqrt(k13 * k31);
+  const M = [
+    [k10 + k12 + k13, -a, -b],
+    [-a, k21, 0],
+    [-b, 0, k31],
+  ];
+  const rates = [];
+  let status = k10 === 0 ? 'infinite' : 'unavailable';
   try {
-    values = toArray(math.eigs(matrix).values);
-  } catch (error) {
-    console.error('eigs failed:', error);
+    const values =
+      indices.length === 1
+        ? [k10]
+        : toArray(math.eigs(math.matrix(indices.map((i) => indices.map((j) => M[i][j])))).values);
+    if (values.length === indices.length && values.every(Number.isFinite)) {
+      values.sort((a, b) => b - a);
+      if (k10 === 0) values.pop();
+      if (values.every((v) => v > Number.EPSILON * values[0])) {
+        rates.push(...values);
+        if (k10 > 0) status = 'finite';
+      }
+    }
+  } catch {
+    /* Treat a failed decomposition as unavailable. */
   }
-  const rates = values
-    .map((value) => math.re(value))
-    .filter((value) => Number.isFinite(value) && value < 0)
-    .sort((a, b) => Math.abs(b) - Math.abs(a))
-    .map((value) => -value);
   return {
-    alpha: rates[0] || 0,
-    beta: rates[1] || 0,
-    gamma: rates[2] || 0,
-    terminalHalfLife: rates.length ? Math.log(2) / rates.at(-1) : 0,
+    alpha: rates[0] ?? null,
+    beta: rates[1] ?? null,
+    gamma: rates[2] ?? null,
+    terminalStatus: status,
+    terminalHalfLife:
+      status === 'infinite' ? Infinity : status === 'finite' ? Math.log(2) / rates.at(-1) : null,
   };
 }
 
@@ -104,18 +119,17 @@ function tciTargetAt(tci, time) {
 function buildSimulationTimes(finalTime, eventTimes = [], step = SIMULATION_STEP_MINUTES) {
   const tfinal = Math.max(0, parseFloatSafe(finalTime, 0));
   const times = [0, tfinal];
-  for (let t = step; t < tfinal - TIME_EPSILON; t += step) {
-    times.push(Math.min(t, tfinal));
-  }
-  eventTimes.forEach((value) => {
-    const time = Number(value);
-    if (Number.isFinite(time) && time > TIME_EPSILON && time < tfinal - TIME_EPSILON)
+  const occupied = new Set();
+  for (const time of eventTimes.map(Number)) {
+    if (time > TIME_EPSILON && time < tfinal - TIME_EPSILON) {
       times.push(time);
-  });
+      const tick = Math.round(time / step);
+      if (Math.abs(time - tick * step) <= TIME_EPSILON) occupied.add(tick);
+    }
+  }
+  for (let i = 1; i * step < tfinal - TIME_EPSILON; i++) if (!occupied.has(i)) times.push(i * step);
   times.sort((a, b) => a - b);
-  return times.filter(
-    (time, index) => index === 0 || Math.abs(time - times[index - 1]) > TIME_EPSILON,
-  );
+  return times.filter((t, i) => !i || t - times[i - 1] > TIME_EPSILON);
 }
 
 function createTransition(pk, ke0, duration, cache = new Map()) {
@@ -123,14 +137,18 @@ function createTransition(pk, ke0, duration, cache = new Map()) {
   const cacheKey = dt.toFixed(12);
   if (cache.has(cacheKey)) return cache.get(cacheKey);
   const mat = math.matrix([
-    [-dt * (pk.k10 + pk.k12 + pk.k13), dt * pk.k21, dt * pk.k31, 0, dt],
-    [dt * pk.k12, -dt * pk.k21, 0, 0, 0],
-    [dt * pk.k13, 0, -dt * pk.k31, 0, 0],
-    [dt * (ke0 / pk.V1), 0, 0, -dt * ke0, 0],
-    [0, 0, 0, 0, 0],
+    [-dt * (pk.k10 + pk.k12 + pk.k13), dt * pk.k21, dt * pk.k31, 0, dt, 0, 0],
+    [dt * pk.k12, -dt * pk.k21, 0, 0, 0, 0, 0],
+    [dt * pk.k13, 0, -dt * pk.k31, 0, 0, 0, 0],
+    [dt * (ke0 / pk.V1), 0, 0, -dt * ke0, 0, 0, 0],
+    [0, 0, 0, 0, 0, 0, 0],
+    // Integrals of Cp and Ce start at zero for each constant-rate interval.
+    [dt / pk.V1, 0, 0, 0, 0, 0, 0],
+    [0, 0, 0, dt, 0, 0, 0],
   ]);
   const M = math.expm(mat);
   const transition = {
+    areas: M.toArray().slice(5),
     a11: M.subset(math.index(0, 0)),
     a12: M.subset(math.index(0, 1)),
     a13: M.subset(math.index(0, 2)),
@@ -212,32 +230,36 @@ function simulatePkModel({ pk, ke0, initialConcentration, finalTime, dosingPlan,
   let totalDoseMgKg = 0;
   let lastRateEndIndex = null;
 
-  const instantAt = (time) =>
-    (dosingPlan?.instantEvents || []).reduce(
-      (sum, event) => (Math.abs(event.time - time) <= TIME_EPSILON ? sum + event.amount : sum),
-      0,
-    );
+  const instants = [...(dosingPlan?.instantEvents || [])].sort((a, b) => a.time - b.time);
+  let instantIndex = 0,
+    aucCp = 0,
+    aucCe = 0;
+  const preBolusCp = new Array(N + 1).fill(null);
+  function instantAt(time) {
+    let dose = 0;
+    while (instantIndex < instants.length && instants[instantIndex].time <= time + TIME_EPSILON)
+      dose += instants[instantIndex++].amount;
+    return dose;
+  }
   const sortedRateEvents = [...(dosingPlan?.rateEvents || [])].sort((a, b) => a.start - b.start);
   let nextRateEvent = 0;
   let activeRateEvents = [];
   let nextTargetChange = 0;
   let activeTarget = tci?.targetBase;
-  const rateOverInterval = (start, end) => {
-    const duration = end - start;
-    if (duration <= 0) return 0;
-    while (nextRateEvent < sortedRateEvents.length && sortedRateEvents[nextRateEvent].start < end) {
+  const rateAt = (start) => {
+    while (
+      nextRateEvent < sortedRateEvents.length &&
+      sortedRateEvents[nextRateEvent].start <= start + TIME_EPSILON
+    )
       activeRateEvents.push(sortedRateEvents[nextRateEvent++]);
-    }
-    activeRateEvents = activeRateEvents.filter((event) => event.end > start);
-    return activeRateEvents.reduce((sum, event) => {
-      const overlap = Math.max(0, Math.min(end, event.end) - Math.max(start, event.start));
-      return sum + (event.rate * overlap) / duration;
-    }, 0);
+    activeRateEvents = activeRateEvents.filter((event) => event.end > start + TIME_EPSILON);
+    return activeRateEvents.reduce((sum, event) => sum + event.rate, 0);
   };
 
   for (let i = 0; i < N; i++) {
     const instant = tci?.enabled ? 0 : instantAt(ts[i]);
     if (instant > 0) {
+      preBolusCp[i] = xs1[i] / pk.V1;
       xs1[i] += instant;
       totalDoseMgKg += instant;
     }
@@ -276,7 +298,7 @@ function simulatePkModel({ pk, ke0, initialConcentration, finalTime, dosingPlan,
                 ? 'capped'
                 : 'tracking';
     } else {
-      rate = rateOverInterval(ts[i], ts[i + 1]);
+      rate = rateAt(ts[i]);
     }
     intervalRates[i] = rate;
     totalDoseMgKg += rate * duration;
@@ -287,6 +309,9 @@ function simulatePkModel({ pk, ke0, initialConcentration, finalTime, dosingPlan,
       x2 = xs2[i],
       x3 = xs3[i],
       ce = ces[i];
+    const area = (row) => row[0] * x1 + row[1] * x2 + row[2] * x3 + row[3] * ce + row[4] * rate;
+    aucCp += area(transition.areas[0]);
+    aucCe += area(transition.areas[1]);
     xs1[i + 1] =
       transition.a11 * x1 + transition.a12 * x2 + transition.a13 * x3 + rate * transition.a15;
     xs2[i + 1] =
@@ -303,6 +328,7 @@ function simulatePkModel({ pk, ke0, initialConcentration, finalTime, dosingPlan,
 
   const finalInstant = tci?.enabled ? 0 : instantAt(ts[N]);
   if (finalInstant > 0) {
+    preBolusCp[N] = xs1[N] / pk.V1;
     xs1[N] += finalInstant;
     totalDoseMgKg += finalInstant;
   }
@@ -310,6 +336,9 @@ function simulatePkModel({ pk, ke0, initialConcentration, finalTime, dosingPlan,
 
   return {
     ts,
+    preBolusCp,
+    aucCp,
+    aucCe,
     xs1,
     xs2,
     xs3,
@@ -549,13 +578,18 @@ function replayAssumptionsChanged(current, source) {
   );
 }
 
-function trapz(y, x) {
-  let s = 0;
-  for (let i = 1; i < y.length; i++) {
-    const dx = x[i] - x[i - 1];
-    s += 0.5 * (y[i] + y[i - 1]) * dx;
-  }
-  return s;
+function centralSeries(sim, factor) {
+  const x = [],
+    y = [];
+  sim.ts.forEach((time, i) => {
+    if (sim.preBolusCp[i] != null) {
+      x.push(time);
+      y.push(sim.preBolusCp[i] * factor);
+    }
+    x.push(time);
+    y.push(sim.cp[i] * factor);
+  });
+  return { x, y };
 }
 
 function computeMetrics(sim) {
@@ -571,8 +605,8 @@ function computeMetrics(sim) {
     tmaxCp: ts[idxCp],
     cmaxCe: idxCe == null ? null : ce[idxCe],
     tmaxCe: idxCe == null ? null : ts[idxCe],
-    aucCp: trapz(cp, ts),
-    aucCe: sim.hasEffectSite ? trapz(ce, ts) : null,
+    aucCp: sim.aucCp,
+    aucCe: sim.hasEffectSite ? sim.aucCe : null,
   };
 }
 
@@ -595,7 +629,8 @@ function interpolateSimulationValue(simulation, values, time) {
     else hi = mid;
   }
   const fraction = (time - ts[lo]) / (ts[hi] - ts[lo]);
-  return values[lo] + fraction * (values[hi] - values[lo]);
+  const end = values === simulation.cp ? (simulation.preBolusCp?.[hi] ?? values[hi]) : values[hi];
+  return values[lo] + fraction * (end - values[lo]);
 }
 
 function maxReplayDifference(original, edited, field, endTime) {

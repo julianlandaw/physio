@@ -59,7 +59,9 @@ function buildVentilator() {
           <label for="patientWeight">Ideal/predicted weight (kg)<input id="patientWeight" type="number" min="5" max="150" step="any" placeholder="e.g. 70" aria-describedby="patientError"></label>
         </div>
         <label class="scenario-label" for="patientVolume">Target tidal volume</label><select id="patientVolume"><option value="6">6 mL/kg</option><option value="7">7 mL/kg</option><option value="8">8 mL/kg</option></select>
-        <label class="check patient-scale"><input id="patientScale" type="checkbox" checked> Also scale the teaching lung model</label>
+        <label class="check patient-scale"><input id="sharePatient" type="checkbox"> Include applied age and ideal weight in the shared link</label>
+<p>Preview stays on this page. Links include the ventilator settings and model weight, which may equal the applied weight. CO₂ history stays local. Use fictional examples only.</p>
+<label class="check patient-scale"><input id="patientScale"  type="checkbox" checked> Also scale the teaching lung model</label>
         <p class="small" id="patientPreview">Enter age and ideal/predicted weight to preview a starting example.</p>
         <p id="patientError" class="field-error" role="status"></p>
         <button id="applyPatient" type="button" disabled>Apply starting settings</button><p class="small" id="patientApplied" role="status"></p>
@@ -96,7 +98,9 @@ function buildVentilator() {
         </details>
       </details>
       </aside><section class="results-column" aria-label="Predicted ventilation">
-        <div id="ventilationErrors" class="validation" role="alert" hidden></div>
+        <div id="linkNotice" role="status"></div>
+<div id="runNotice" role="status"></div>
+<div id="ventilationErrors"  class="validation" role="alert" hidden></div>
         <p id="breathCaption" class="breath-caption"></p><section class="metrics" id="metrics" aria-label="Selected breath measurements"></section>
         <section class="card plot-card" aria-label="Ventilator waveforms">
           <div class="chart-toolbar">
@@ -221,7 +225,7 @@ function addVentControl(field, containerId) {
   wrapper.append(name, number, range, error);
   ventElement(containerId).append(wrapper);
   ventInputs.set(field, { wrapper, number, range, error });
-  number.addEventListener('input', () => {
+  function changeNumber(fromSlider) {
     if (field === 'CO2Initial' && ventCO2Seed) {
       ventCO2Seed = null;
       ventElement('co2StartNote').textContent =
@@ -237,11 +241,12 @@ function addVentControl(field, containerId) {
     if (field === 'R' && ventElement('linkResistance').checked)
       ventInputs.get('Rexp').number.value = number.value;
     if (field === 'RR') preserveVentTi(value);
-    simulateAndDraw();
-  });
+    simulateAndDraw(fromSlider);
+  }
+  number.addEventListener('input', () => changeNumber(false));
   range.addEventListener('input', () => {
     number.value = range.value;
-    number.dispatchEvent(new Event('input', { bubbles: true }));
+    changeNumber(true);
   });
 }
 
@@ -258,6 +263,19 @@ function readVentSettings() {
     eventLocation: ventElement('eventLocation').value,
   };
   for (const [field, control] of ventInputs) p[field] = readVentNumber(control.number.value);
+  if (p.eventType === 'none') {
+    for (const field of ['eventOnset', 'eventRecovery', 'eventSeverity']) {
+      const [min, max] = Ventilation.limits[field];
+      if (!Number.isFinite(p[field]) || p[field] < min || p[field] > max) {
+        const saved = ventSettings[field];
+        p[field] =
+          Number.isFinite(saved) && saved >= min && saved <= max
+            ? saved
+            : Ventilation.defaults[field];
+        ventInputs.get(field).number.value = p[field];
+      }
+    }
+  }
   if (ventElement('timingMode').value === 'ti')
     p.IF = readVentNumber(ventElement('timingValue').value) / (60 / p.RR);
   if (ventElement('timingMode').value === 'ie') p.IF = readVentRatio();
@@ -323,13 +341,20 @@ function setVentSettings(p, caseId = 'custom') {
   syncVentMode();
   simulateAndDraw();
 }
-function simulateAndDraw() {
+let ventRequest = 0,
+  ventTimer,
+  ventWorker;
+function simulateAndDraw(coalesce = false) {
+  const id = ++ventRequest;
+  clearTimeout(ventTimer);
+  ventElement('runNotice').textContent = '';
   const p = readVentSettings(),
     errors = Ventilation.validate(p);
   updateVentCaseNote();
   showVentErrors(errors);
   ventValid = !errors.length;
   if (!ventValid) {
+    stopVentPlayback();
     renderVentEventStatus();
     renderVentPatient();
     return;
@@ -338,10 +363,64 @@ function simulateAndDraw() {
     stopVentPlayback();
     ventPlayback.time = 0;
     if (ventElement('viewWindow').value === 'monitor') ventElement('viewWindow').value = 'full';
-    ventRun = Ventilation.simulate(p, { co2State: ventCO2Seed });
-    ventForceRun = false;
-    ventBreathIndex = ventRun.completeBreaths.length - 1;
+
+    function finish({ run, error }) {
+      if (id !== ventRequest) return;
+      ventElement('runNotice').textContent = '';
+      if (error) {
+        ventValid = false;
+        showVentErrors([{ field: 'simulation', message: error }]);
+        renderVentPatient();
+        return;
+      }
+      ventValid = true;
+      ventRun = run;
+      ventForceRun = false;
+      ventBreathIndex = ventRun.completeBreaths.length - 1;
+      ventElement('freezeBaseline').disabled = false;
+      applyVentRun(p);
+    }
+    function local() {
+      try {
+        const run = Ventilation.simulate(p, { co2State: ventCO2Seed });
+        finish({ run });
+      } catch (error) {
+        finish({ error: error.message });
+      }
+    }
+    if (coalesce === true) {
+      ventValid = false;
+      ventElement('runNotice').textContent = 'Updating simulation…';
+      ventElement('freezeBaseline').disabled = true;
+      renderVentPatient();
+      renderVentEventStatus();
+      ventTimer = setTimeout(() => {
+        if (id !== ventRequest) return;
+        if (location.protocol === 'file:' || !window.Worker) {
+          local();
+          return;
+        }
+        try {
+          ventWorker ??= new Worker('../assets/js/ventilation_worker.js');
+          ventWorker.onmessage = ({ data }) => {
+            if (data.id === id) finish(data);
+          };
+          ventWorker.onerror = () => {
+            ventWorker.terminate();
+            ventWorker = null;
+            if (id === ventRequest) local();
+          };
+          ventWorker.postMessage({ id, settings: p, co2State: ventCO2Seed });
+        } catch {
+          local();
+        }
+      }, 90);
+    } else local();
+    return;
   }
+  applyVentRun(p);
+}
+function applyVentRun(p) {
   if (ventBreathIndex < 0 || ventBreathIndex >= ventRun.completeBreaths.length)
     ventBreathIndex = ventRun.completeBreaths.length - 1;
   ventSettings = p;
@@ -403,7 +482,8 @@ function updateVentURL() {
   url.searchParams.set('mode', ventMode);
   url.searchParams.set('settings', JSON.stringify(ventSettings));
   url.searchParams.set('case', ventCaseId);
-  if (ventPatient) url.searchParams.set('patient', JSON.stringify(ventPatient));
+  if (ventPatient && ventElement('sharePatient').checked)
+    url.searchParams.set('patient', JSON.stringify(ventPatient));
   else url.searchParams.delete('patient');
   // Some file viewers restrict history; the simulator still works without it.
   try {
@@ -730,9 +810,18 @@ function refreshVentView() {
     caseId = 'reference';
   try {
     const text = query.get('settings');
-    if (text) {
+    if (query.has('mode') && !['vcv', 'pcv'].includes(query.get('mode')))
+      throw Error('Unknown mode');
+    if (text !== null) {
       if (text.length > 4096) throw Error('Settings too large');
       const parsed = JSON.parse(text);
+      if (
+        !parsed ||
+        typeof parsed !== 'object' ||
+        Array.isArray(parsed) ||
+        !Object.keys(parsed).some((k) => Object.hasOwn(Ventilation.defaults, k))
+      )
+        throw Error('Invalid settings');
       if (!query.has('mode') && ['vcv', 'pcv'].includes(parsed.mode))
         ventMode = initial.mode = parsed.mode;
       for (const field of Object.keys(Ventilation.defaults))
@@ -761,6 +850,8 @@ function refreshVentView() {
         caseId = 'custom';
     }
   } catch {
+    ventElement('linkNotice').textContent =
+      'Invalid shared settings. Loaded the default ventilator example.';
     initial = { ...Ventilation.defaults, mode: ventMode };
     caseId = 'reference';
   }

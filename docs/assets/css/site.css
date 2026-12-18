@@ -90,3 +90,19 @@ h2 {
     scroll-behavior: auto;
   }
 }
+.lessons {
+  padding: 100px 0 0;
+}
+.lesson-links {
+  display: grid;
+  gap: 1.2rem;
+  list-style: none;
+  padding: 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+}
+.lesson-links a {
+  display: block;
+  font-weight: 650;
+  color: #075399;
+  margin-bottom: 0.3rem;
+}

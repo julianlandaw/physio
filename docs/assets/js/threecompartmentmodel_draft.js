@@ -17,6 +17,7 @@ function writeDraftNow() {
   )
     return;
   try {
+    if (localStorage.getItem(DRAFT_PREFERENCE_KEY) === 'false') return;
     localStorage.setItem(DRAFT_KEY, lastValidDraftText);
     document.getElementById('draftStatus').textContent =
       'Last valid regimen saved on this browser.';
@@ -55,6 +56,18 @@ function initDraftRecovery() {
   draftRecoveryReady = true;
   if (!stored) queueDraftSave();
   document.addEventListener('input', cancelDraftSave);
+  window.addEventListener('storage', (event) => {
+    if (
+      (event.key === DRAFT_PREFERENCE_KEY && event.newValue === 'false') ||
+      event.key === DRAFT_KEY ||
+      event.key === null
+    ) {
+      cancelDraftSave();
+      lastValidDraftText = null;
+      if (event.key === DRAFT_PREFERENCE_KEY || event.newValue === null) enabled.checked = false;
+      status.textContent = 'Recovery changed in another tab. This tab’s pending save was canceled.';
+    }
+  });
   window.addEventListener('pagehide', writeDraftNow);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) writeDraftNow();
@@ -64,7 +77,8 @@ function initDraftRecovery() {
     try {
       localStorage.setItem(DRAFT_PREFERENCE_KEY, String(enabled.checked));
     } catch {
-      /* Storage may be unavailable. */
+      status.textContent = 'Recovery preference could not be saved in this browser.';
+      return;
     }
     status.textContent = enabled.checked ? 'Draft recovery enabled.' : 'Draft recovery paused.';
     if (enabled.checked) dfsolve();
@@ -77,7 +91,8 @@ function initDraftRecovery() {
       localStorage.removeItem(DRAFT_KEY);
       localStorage.setItem(DRAFT_PREFERENCE_KEY, 'false');
     } catch {
-      /* Keep the simulation usable. */
+      status.textContent = 'Could not confirm that the draft was cleared. Check browser storage.';
+      return;
     }
     status.textContent = 'Saved draft cleared. Enable recovery to start saving new edits.';
   });

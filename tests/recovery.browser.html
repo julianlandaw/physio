@@ -239,6 +239,27 @@
               app.validateSimulationInputs(),
           );
           app.Storage.prototype.setItem = setItem;
+          const remove = app.Storage.prototype.removeItem;
+          app.Storage.prototype.removeItem = () => {
+            throw Error('Unavailable');
+          };
+          input('forgetDraftBtn').click();
+          check(
+            'Failed storage removal reports uncertainty',
+            input('draftStatus').textContent.includes('Could not confirm'),
+          );
+          app.Storage.prototype.removeItem = remove;
+          input('draftRecoveryEnabled').click();
+          app.dispatchEvent(
+            new app.StorageEvent('storage', {
+              key: 'physio.regimen.recovery.enabled',
+              newValue: 'false',
+            }),
+          );
+          check(
+            'A second tab can pause pending saves',
+            !input('draftRecoveryEnabled').checked && app.eval('lastValidDraftText===null'),
+          );
           app.cancelDraftSave();
           app.eval('draftRecoveryReady = false');
           localStorage.setItem('physio.regimen.draft.v1', '{broken');

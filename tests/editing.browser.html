@@ -509,6 +509,51 @@
             app.getSelectedTimelineEvent()?.type === 'infusion' &&
               app.getScheduleFromDOM().boluses.length === 1,
           );
+
+          app.reset();
+          change('mainWeight', '80');
+          change('mainWeight', '');
+          change('bolusUnitSelect', 'mg');
+          check(
+            'Blank weight prevents absolute dose conversion',
+            input('bolusUnitSelect').value === 'mg/kg' && Number(input('b').value) === 1,
+          );
+          change('mainWeight', '80');
+          change('bolusUnitSelect', 'mg');
+          check('Conversion uses the restored weight', Number(input('b').value) === 80);
+          change('Cl', '');
+          change('pkInputMode', 'microconstants');
+          check(
+            'Blank clearance survives a mode switch',
+            input('pkInputMode').value === 'clearance' && input('Cl').value === '',
+          );
+          app.reset();
+          app.setScheduleToDOM({
+            enabled: true,
+            boluses: [
+              { time: 10, dose: 1, duration: 0 },
+              { time: 11, dose: 1, duration: 0 },
+            ],
+            infusions: [],
+          });
+          app.dfsolve();
+          const timeField = input('bolusEventsTable').querySelector('[data-field=time]');
+          timeField.value = '';
+          const marker = d.querySelector('.dose-timeline__segment[data-event-index="1"]');
+          marker.dispatchEvent(new app.KeyboardEvent('keydown', { key: 'Delete', bubbles: true }));
+          check(
+            'Deleting a marker cannot coerce an unfinished row to zero',
+            timeField.value === '' &&
+              app.eval("scheduleState.boluses[0].time==='' && scheduleState.boluses.length===2"),
+          );
+          app.reset();
+          input('tciEnabled').click();
+          input('addTciTargetChangeBtn').click();
+          input('tciEnabled').click();
+          check(
+            'Inactive incomplete target edits do not prevent saving',
+            app.buildRegimenDocument().current.tci.changes.length === 0,
+          );
           document.body.dataset.result = 'passed';
         } catch (error) {
           checks.push(`FAIL ${error.message}`);
