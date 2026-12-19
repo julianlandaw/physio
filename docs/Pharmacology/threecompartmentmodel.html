@@ -77,7 +77,7 @@
             <path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z" />
           </svg>
         </button>
-        <a href="#myDiv1" class="btn btn-sm btn-outline-secondary jump-chart">Chart ↓</a>
+        <a href="#regimen" class="btn btn-sm btn-outline-secondary jump-chart">Regimen ↓</a>
         <div class="btn-group btn-group-sm" role="group" aria-label="Display controls">
           <button
             class="btn btn-outline-secondary"
@@ -823,7 +823,9 @@
         <div class="content-header">
           <div>
             <p class="eyebrow">Three-compartment model</p>
-            <h2 class="h4 m-0">Concentration over time</h2>
+            <h1 class="h4 m-0">
+              <span class="sr-only">Three-compartment model. </span>Concentration over time
+            </h1>
           </div>
           <div class="text-muted small" id="primaryPlotCaption">
             Cp tracks plasma concentration and Ce tracks the effect site.
@@ -892,7 +894,15 @@
                 <span>Time to peak Ce</span><strong id="keyTmaxCe">0</strong><small>min</small>
               </div>
             </div>
-            <div id="myDiv1" class="plot plot--primary sim-chart"></div>
+            <div id="chartView" tabindex="-1">
+              <div id="chartWarning" role="status" hidden>
+                Chart and peaks show the last valid regimen.
+                <button type="button" class="btn btn-sm btn-outline-danger" id="fixChartInputs">
+                  Review inputs
+                </button>
+              </div>
+              <div id="myDiv1" class="plot plot--primary sim-chart"></div>
+            </div>
             <div
               id="therapeuticRangeKey"
               class="range-key sim-key"
@@ -915,6 +925,7 @@
                 <label for="inspectionSlider" class="sr-only">Inspection time in minutes</label>
                 <input id="inspectionSlider" type="range" min="0" step="any" value="0" />
               </div>
+              <p id="inspectionError" class="field-error" role="alert" hidden></p>
               <dl class="inspector-values" aria-label="Predicted values at selected time">
                 <div>
                   <dt>Plasma (Cp)</dt>
@@ -994,7 +1005,15 @@
                   ></span
                 >
                 <div class="dose-timeline__meta">
-                  <span id="doseTimelineText">—</span>
+                  <button
+                    id="doseTimelineText"
+                    type="button"
+                    class="btn btn-sm btn-outline-secondary"
+                    aria-controls="simulationInspector"
+                    title="Change the inspected time"
+                  >
+                    Inspect time
+                  </button>
                   <div
                     class="dose-timeline__actions"
                     role="group"
@@ -1143,11 +1162,16 @@
       </section>
 
       <div class="regimen-column sim-controls">
-        <section class="regimen-overview sim-scroll" tabindex="0" aria-labelledby="regimenHeading">
+        <section
+          id="regimen"
+          class="regimen-overview sim-scroll"
+          tabindex="0"
+          aria-labelledby="regimenHeading"
+        >
           <div class="regimen-overview__heading">
             <div>
               <p class="eyebrow">Regimen settings</p>
-              <h1 id="regimenHeading">Regimen</h1>
+              <h2 id="regimenHeading">Regimen</h2>
             </div>
             <div class="regimen-history" role="group" aria-label="Regimen edit history">
               <button

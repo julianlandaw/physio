@@ -46,6 +46,8 @@ function getSimulationResult(state) {
 
 function setResultsValidity(valid) {
   document.body.classList.toggle('invalid-print', !valid);
+  document.getElementById('chartWarning').hidden = valid;
+  document.getElementById('downloadChartBtn').disabled = !valid;
   document.getElementById('exportPdfBtn').disabled = !valid;
   document.getElementById('exportResultsCsvBtn').disabled = !valid;
   document.getElementById('inspectorNotice').textContent = valid

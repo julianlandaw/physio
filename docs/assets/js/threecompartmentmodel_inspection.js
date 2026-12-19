@@ -27,17 +27,22 @@ function inspectionStatus(sample) {
 }
 
 function setInspectionTime(raw) {
-  if (!latestSimulationContext) return;
+  if (!latestSimulationContext) return false;
   const input = document.getElementById('inspectionTime');
   const end = latestSimulationContext.result.simulation.ts.at(-1);
   const message = numericInputError(raw, 'Inspection time', { max: end });
   clearInvalidInput(input);
   if (message) {
     markInvalidInput(input, message);
-    return;
+    const error = document.getElementById('inspectionError');
+    error.textContent = message;
+    error.hidden = false;
+    document.getElementById('doseTimelineText').textContent = 'Check time';
+    return false;
   }
   inspectionTime = readNumericInput(raw);
   updateSimulationInspection();
+  return true;
 }
 
 function updateSimulationInspection() {
@@ -58,8 +63,14 @@ function updateSimulationInspection() {
   const timeInput = document.getElementById('inspectionTime'),
     slider = document.getElementById('inspectionSlider');
   clearInvalidInput(timeInput);
+  document.getElementById('inspectionError').hidden = true;
   timeInput.max = slider.max = String(simulation.ts.at(-1));
   timeInput.value = formatInspectionTime(inspectionTime);
+  document.getElementById('doseTimelineText').textContent = `At ${timeInput.value} min`;
+  const addInfusion = document.getElementById('timelineAddInfusionBtn');
+  const atEnd = inspectionTime >= simulation.ts.at(-1);
+  addInfusion.disabled = state.tci.enabled || atEnd;
+  addInfusion.title = atEnd ? 'Choose a time before the simulation ends.' : '';
   slider.value = String(inspectionTime);
   slider.setAttribute('aria-valuetext', `${formatInspectionTime(inspectionTime)} min`);
   set('inspectionCp', concentration(sample.cp));
@@ -222,6 +233,7 @@ function simulationResultsCsv(state, result) {
 }
 
 function initSimulationInspection() {
+  document.getElementById('doseTimelineText').addEventListener('click', focusInspectionTime);
   document
     .getElementById('inspectionTime')
     .addEventListener('change', (event) => setInspectionTime(event.target.value));

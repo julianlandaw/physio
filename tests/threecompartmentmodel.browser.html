@@ -145,6 +145,10 @@
               input('myDiv1').data === lastValidPlot &&
               !input('mainBolusAmountError').hidden,
           );
+          check(
+            'Last valid graph is labeled and PNG export is disabled',
+            !input('chartWarning').hidden && input('downloadChartBtn').disabled,
+          );
           input('darkModeBtnTop').click();
           check(
             'invalid dose survives display changes',
@@ -162,6 +166,8 @@
           check(
             'explicit zero dose is accepted',
             input('b').value === '0' &&
+              input('chartWarning').hidden &&
+              !input('downloadChartBtn').disabled &&
               input('mainValidationSummary').hidden &&
               !input('mainBolusAmount').hasAttribute('aria-invalid'),
           );
@@ -258,15 +264,55 @@
                 .querySelector('[data-chart-window="full"]')
                 .getAttribute('aria-pressed') === 'true',
           );
+          const windowButton = (preset) =>
+            app.document.querySelector(`[data-chart-window="${preset}"]`);
+          for (const end of [5, 30, 60]) {
+            change('mainFinalTime', String(end));
+            windowButton('full').click();
+            app.setInspectionTime(1);
+            check(
+              `Full simulation remains selected for a ${end}-minute run`,
+              windowButton('full').getAttribute('aria-pressed') === 'true' &&
+                input('myDiv1')._fullLayout.xaxis.range[1] === end,
+            );
+          }
+          change('mainFinalTime', '120');
+          check(
+            'Full simulation follows duration changes',
+            input('myDiv1')._fullLayout.xaxis.range[1] === 120,
+          );
+          change('mainFinalTime', '5');
+          windowButton('60').click();
+          change('mainFinalTime', '90');
+          check(
+            'A clipped first-hour preset expands to 60 minutes',
+            windowButton('60').getAttribute('aria-pressed') === 'true' &&
+              input('myDiv1')._fullLayout.xaxis.range[1] === 60,
+          );
+          await app.Plotly.relayout('myDiv1', { 'xaxis.range': [3, 12], 'xaxis.autorange': false });
+          app.setInspectionTime(4);
+          change('mainFinalTime', '115');
+          check(
+            'Manual zoom survives inspection and duration edits',
+            !app.document.querySelector('[data-chart-window][aria-pressed=true]') &&
+              input('myDiv1')._fullLayout.xaxis.range.join(',') === '3,12',
+          );
+          app.reset();
+          check(
+            'Reset returns the timeline cursor to zero',
+            input('inspectionTime').valueAsNumber === 0,
+          );
           check(
             'therapeutic references have a separate readable key',
             !input('therapeuticRangeKey').hidden && input('myDiv1').data.length === 2,
           );
 
+          const lightMarker = input('myDiv1').layout.annotations[0].font.color;
           input('darkModeBtnTop').click();
           check(
             'dark mode themes the concentration plots',
-            input('myDiv1')._fullLayout.paper_bgcolor === '#121212' &&
+            input('myDiv1').layout.annotations[0].font.color !== lightMarker &&
+              input('myDiv1')._fullLayout.paper_bgcolor === '#121212' &&
               input('myDiv2')._fullLayout.plot_bgcolor === '#1e1e1e',
           );
           input('darkModeBtnTop').click();
@@ -383,6 +429,16 @@
             input('myDiv1')._fullLayout.paper_bgcolor === '#121212',
           );
           input('darkModeBtnTop').click();
+          const comparisonEnd = Number(input('mainFinalTime').value);
+          change('mainTciStopTime', '5');
+          change('mainFinalTime', '5');
+          windowButton('full').click();
+          check(
+            'Full comparison includes the longer saved strategy without stretching the live rate chart',
+            comparisonEnd > 5 &&
+              input('myDiv1')._fullLayout.xaxis.range[1] === comparisonEnd &&
+              input('tciRatePlot')._fullLayout.xaxis.range[1] === 5,
+          );
           input('compareMode').checked = false;
           input('compareMode').dispatchEvent(new Event('change', { bubbles: true }));
           input('scaleToggleBtnTop').click();

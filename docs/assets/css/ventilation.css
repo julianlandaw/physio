@@ -810,6 +810,15 @@ body .loop-plot text {
     color: var(--teal);
     font-weight: 500;
   }
+  .page-heading .view-waveforms {
+    margin-left: auto;
+    padding: 4px 8px;
+    font-size: 14px;
+    background: transparent;
+    border: 0;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
   .plot-card > .chart-toolbar button {
     padding: 6px 10px;
   }

@@ -8,10 +8,12 @@
   // Measure the normal-flow results column, never the sticky panel. Document
   // coordinates keep the graph size independent of either scroll position.
   function fitWorkspace() {
-    if (results.hidden) return;
     const panel = controls.getBoundingClientRect();
     const column = results.getBoundingClientRect();
-    const split = column.width > 0 && (panel.right <= column.left || column.right <= panel.left);
+    const split =
+      !results.hidden &&
+      column.width > 0 &&
+      (panel.right <= column.left || column.right <= panel.left);
     document.body.classList.toggle('split-view', split);
     if (!split) return;
 

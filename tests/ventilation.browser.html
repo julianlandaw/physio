@@ -51,6 +51,13 @@
               );
             };
             const run = () => app.eval('ventRun');
+            el('jumpToWaveforms').click();
+            check(
+              `${mode}: mobile shortcut moves focus to all four waveforms`,
+              d.activeElement === el('plot') &&
+                el('plot').getBoundingClientRect().bottom <= app.innerHeight,
+            );
+            app.scrollTo(0, 0);
             check(
               `${mode}: shared renderer displays four waveforms including CO2`,
               el('plot').querySelectorAll('path').length === 4 &&

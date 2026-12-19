@@ -226,15 +226,19 @@
             d.getElementById('fractionPlot').data.length === 4 && flow.value === '2',
           );
           d.getElementById('resetBtn').click();
-          frame.style.width = '320px';
           const plots = [...d.querySelectorAll('.plot')];
           const plotsFit = () =>
             app.innerWidth === 320 &&
             d.documentElement.scrollWidth <= app.innerWidth &&
             plots.every((el) => el._fullLayout.width <= el.clientWidth + 1);
-          // Wait for Plotly to finish resizing, even if the headless browser
-          // advances its clock without delivering two consecutive frames.
-          for (let tries = 0; tries < 150 && !plotsFit(); tries++) await pause(20);
+          // Wait for the actual layout events. Virtual time can run ahead of
+          // native iframe resize delivery in Chromium's dump-dom mode.
+          const resized = plots.map(
+            (plot) => new Promise((resolve) => plot.once('plotly_relayout', resolve)),
+          );
+          frame.style.width = '320px';
+          app.dispatchEvent(new app.Event('resize'));
+          await Promise.race([Promise.all(resized), pause(1500)]);
           check(
             'Inhalational plots fit at 320 px after resize ' +
               [
@@ -258,15 +262,62 @@
               (el) => el.layout.shapes[0].x0 === 65 && el.layout.shapes[1].x0 === 60,
             ),
           );
+          frame.style.width = '1280px';
+          app.dispatchEvent(new app.Event('resize'));
+          check(
+            'Desktop controls scroll beside the inhalational plots',
+            d.body.classList.contains('split-view'),
+          );
           d.getElementById('fgf').value = '';
           d.getElementById('fgf').dispatchEvent(new app.Event('input'));
           check(
             'Missing inputs hide stale washout',
             d.querySelector('.workspace').hidden && d.getElementById('inputError').textContent,
           );
-          frame.style.width = '390px';
+          frame.style.width = '320px';
+          app.dispatchEvent(new app.Event('resize'));
+          check(
+            'Invalid input and resize clear the desktop scroll area',
+            !d.body.classList.contains('split-view') &&
+              app.getComputedStyle(d.querySelector('.sim-scroll')).overflowY === 'visible',
+          );
+          d.getElementById('resetBtn').click();
+          check(
+            'Results reappear after correcting the invalid input',
+            !d.querySelector('.workspace').hidden,
+          );
+          const narrow = await openPage('Pharmacology/inhalational_anesthesia.html');
+          check(
+            'Initial 320 px load fits the three inhalational charts',
+            [...narrow.document.querySelectorAll('.plot')].every(
+              (plot) => plot._fullLayout.width <= plot.clientWidth + 1,
+            ),
+          );
+          frame.style.height = '640px';
           const pk = await openPage('Pharmacology/threecompartmentmodel.html');
-          pk.document.querySelector('.jump-chart').click();
+          await pk.document.fonts.ready;
+          check(
+            'The initial PK graph fits on a 320 by 640 phone',
+            pk.innerWidth === 320 &&
+              pk.document.getElementById('myDiv1').getBoundingClientRect().bottom <= pk.innerHeight,
+          );
+          frame.style.width = '390px';
+          frame.style.height = '844px';
+          const jump = pk.document.querySelector('.jump-chart');
+          jump.click();
+          await pause(150);
+          pk.dispatchEvent(new pk.Event('scroll'));
+          const regimenTop = pk.document
+            .getElementById('regimenHeading')
+            .getBoundingClientRect().top;
+          check(
+            'Mobile shortcut reaches Regimen and offers the return trip',
+            jump.hash === '#chartView' &&
+              regimenTop >=
+                pk.document.getElementById('appHeader').getBoundingClientRect().bottom &&
+              regimenTop < pk.innerHeight,
+          );
+          jump.click();
           await pause(150);
           const chartRect = pk.document.getElementById('myDiv1').getBoundingClientRect();
           check(

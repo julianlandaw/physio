@@ -734,7 +734,9 @@ function refreshVentView() {
     reveal('timingPanel');
   };
   ventElement('openComparison').onclick = () => reveal('comparisonPanel');
-  ventElement('viewWaveforms').onclick = () => reveal('plot');
+  document.querySelectorAll('.view-waveforms').forEach((button) => {
+    button.addEventListener('click', () => reveal('plot'));
+  });
   initVentEventUI();
   initVentExtras();
   initVentPatientUI();

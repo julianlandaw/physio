@@ -66,6 +66,11 @@
             'incomplete basic edits remain invalid',
             !app.validateSimulationInputs() && input('b').value === '',
           );
+          input('fixChartInputs').click();
+          check(
+            'Chart warning focuses the invalid regimen field',
+            d.activeElement === input('mainBolusAmount'),
+          );
           undo();
           check(
             'Undo restores a valid dose from an incomplete edit',
@@ -583,6 +588,55 @@
           check(
             'timeline add buttons are disabled while TCI mode is active',
             input('timelineAddBolusBtn').disabled && input('timelineAddInfusionBtn').disabled,
+          );
+          app.reset();
+          change('inspectionTime', '1.25');
+          input('timelineAddBolusBtn').click();
+          check(
+            'Timeline buttons preserve fractional inspection times',
+            app.getSelectedTimelineEvent().event.time === 1.25 &&
+              input('doseTimelineText').textContent.includes('1.25'),
+          );
+          const bolusLabels = [
+            ...d.querySelectorAll('.dose-timeline__segment--bolus .dose-timeline__segment-label'),
+          ];
+          check(
+            'Nearby bolus labels are staggered',
+            bolusLabels.length === 2 &&
+              bolusLabels[1].getBoundingClientRect().bottom <=
+                bolusLabels[0].getBoundingClientRect().top,
+          );
+          const priorSchedule = snapshot();
+          const priorHistory = app.eval('regimenHistoryIndex');
+          for (const invalid of ['-1', '', '256']) {
+            change('inspectionTime', invalid);
+            input('simulationInspector').open = false;
+            input('timelineAddBolusBtn').click();
+            input('timelineAddInfusionBtn').click();
+            check(
+              `Invalid inspector time "${invalid}" leaves schedule and history intact`,
+              input('simulationInspector').open &&
+                !input('inspectionError').hidden &&
+                snapshot() === priorSchedule &&
+                priorHistory === app.eval('regimenHistoryIndex'),
+            );
+          }
+          change('inspectionTime', '254.8');
+          input('timelineAddInfusionBtn').click();
+          const shortInfusion = app.getSelectedTimelineEvent().event;
+          check(
+            'The last partial minute starts at the inspection cursor',
+            shortInfusion.start === 254.8 && shortInfusion.end === 255,
+          );
+          app.reset();
+          change('mainFinalTime', '0.05');
+          app.setInspectionTime(0.05);
+          input('timelineAddBolusBtn').click();
+          check(
+            'A run shorter than one slider step uses its true endpoint',
+            input('timelineAddInfusionBtn').disabled &&
+              app.getSelectedTimelineEvent().event.time === 0.05 &&
+              input('doseTimelineCursor').style.left === '100%',
           );
           document.body.dataset.result = 'passed';
         } catch (error) {

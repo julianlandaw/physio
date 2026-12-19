@@ -176,43 +176,47 @@ function preparePrint() {
     'Generated ' + new Date().toLocaleString();
   return true;
 }
-function exportSimulationPdf() {
-  if (!preparePrint()) return;
-  const expandableSections = $$(
-    '.distribution-details, .model-details, .regimen-more, .regimen-model-details',
-  );
-  const priorStates = expandableSections.map((section) => section.open);
-  document.body.classList.add('print-report');
-  expandableSections.forEach((section) => {
-    section.open = true;
+function initSimulationPrinting() {
+  const printMedia = window.matchMedia('print');
+  let sections;
+  let restoreDark;
+  function setReportTheme(theme) {
+    // Print with readable colors without changing the saved theme preference.
+    document.documentElement.dataset.theme = theme;
+    document.dispatchEvent(new Event('physio:theme'));
+  }
+  function fitReportPlots() {
+    // The print viewport becomes available after beforeprint. Plotly’s
+    // debounced resize can run too late for a PDF snapshot.
+    for (const plot of $$('.plot')) {
+      if (plot.data && plot.clientWidth && plot.clientHeight)
+        Plotly.relayout(plot, { autosize: true });
+    }
+  }
+  window.addEventListener('beforeprint', () => {
+    if (sections || !preparePrint()) return;
+    sections = $$(
+      '.distribution-details, .model-details, .regimen-more, .regimen-model-details',
+    ).map((section) => [section, section.open]);
+    document.body.classList.add('print-report');
+    restoreDark = document.documentElement.dataset.theme === 'dark';
+    if (restoreDark) setReportTheme('light');
+    for (const [section] of sections) section.open = true;
+    if (printMedia.matches) fitReportPlots();
   });
+  printMedia.addEventListener('change', () => {
+    if (printMedia.matches && sections) fitReportPlots();
+  });
+  window.addEventListener('afterprint', () => {
+    if (!sections) return;
+    for (const [section, open] of sections) section.open = open;
+    sections = null;
+    document.body.classList.remove('print-report');
+    if (restoreDark) setReportTheme('dark');
+    requestAnimationFrame(fitReportPlots);
+  });
+}
 
-  // Plotly needs a layout pass once hidden detail panels become printable.
-  setTimeout(() => {
-    ['myDiv1', 'myDiv2', 'myDiv3', 'tciRatePlot'].forEach((id) => {
-      const el = document.getElementById(id);
-      if (el && window.Plotly) Plotly.Plots.resize(el);
-    });
-    if (preparePrint()) window.print();
-    else window.dispatchEvent(new Event('afterprint'));
-  }, 120);
-
-  window.addEventListener(
-    'afterprint',
-    () => {
-      document.body.classList.remove('print-report');
-      expandableSections.forEach((section, index) => {
-        section.open = priorStates[index];
-      });
-      setTimeout(
-        () =>
-          ['myDiv1', 'myDiv2', 'myDiv3', 'tciRatePlot'].forEach((id) => {
-            const el = document.getElementById(id);
-            if (el && window.Plotly) Plotly.Plots.resize(el);
-          }),
-        0,
-      );
-    },
-    { once: true },
-  );
+function exportSimulationPdf() {
+  if (preparePrint()) window.print();
 }

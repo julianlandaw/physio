@@ -825,7 +825,6 @@ function updateRegimenOverview({ params, schedule, tci, state }) {
     ];
   }
   setText('summaryDose', description);
-  setText('doseTimelineText', `0–${formatInputValue(params.tfinal)} min`);
 
   const track = document.getElementById('doseTimelineTrack');
   if (!track) return;
@@ -891,10 +890,8 @@ function updateRegimenOverview({ params, schedule, tci, state }) {
   });
 
   track.dataset.tciMode = String(tci.enabled);
-  ['timelineAddBolusBtn', 'timelineAddInfusionBtn'].forEach((id) => {
-    const button = document.getElementById(id);
-    if (button) button.disabled = tci.enabled;
-  });
+  arrangeBolusLabels(track);
+  document.getElementById('timelineAddBolusBtn').disabled = tci.enabled;
   const cursor = document.createElement('span');
   cursor.id = 'doseTimelineCursor';
   cursor.className = 'dose-timeline__cursor';
@@ -1760,6 +1757,7 @@ function applyDrugById(id, { clearDosing = true } = {}) {
 // ============================
 function reset() {
   chartRevision++;
+  inspectionTime = 0;
   activeChartWindow = 'full';
   updateChartWindowButtons();
   selectedTimelineEvent = null;
@@ -1819,7 +1817,24 @@ function applyMainDoseAdjustment(type) {
   dfsolve();
 }
 
+function initWorkspaceJump() {
+  const link = document.querySelector('.jump-chart');
+  const chart = document.getElementById('chartView');
+  function sync() {
+    if (window.innerWidth >= 992) return;
+    const toChart = chart.getBoundingClientRect().bottom < window.innerHeight / 2;
+    const href = toChart ? '#chartView' : '#regimen';
+    if (link.getAttribute('href') === href) return;
+    link.setAttribute('href', href);
+    link.textContent = toChart ? 'Chart ↑' : 'Regimen ↓';
+  }
+  window.addEventListener('scroll', sync, { passive: true });
+  window.addEventListener('resize', sync);
+  sync();
+}
+
 function wireInputs() {
+  initWorkspaceJump();
   $$('[data-chart-window]').forEach((button) =>
     button.addEventListener('click', () => setChartWindow(button.dataset.chartWindow)),
   );
@@ -1857,6 +1872,17 @@ function wireInputs() {
   document
     .getElementById('mainConvertBasicBtn')
     .addEventListener('click', () => document.getElementById('loadScheduleExampleBtn').click());
+  document.getElementById('fixChartInputs').addEventListener('click', () => {
+    const input = $$('#regimen [aria-invalid="true"]').find(
+      (field) => field.getClientRects().length,
+    );
+    if (!input) {
+      document.getElementById('reviewInvalidInputsBtn').click();
+      return;
+    }
+    input.focus({ preventScroll: true });
+    input.scrollIntoView({ block: 'center' });
+  });
   document.getElementById('reviewInvalidInputsBtn').addEventListener('click', () => {
     if (scheduleValidationErrors.length) {
       focusScheduleError(scheduleValidationErrors[0]);
@@ -2000,27 +2026,32 @@ function wireInputs() {
 
   document.getElementById('resetBtn')?.addEventListener('click', () => reset());
   document.getElementById('oneCompBtn')?.addEventListener('click', () => onecompartment());
-  document
-    .getElementById('summaryParamsBtn')
-    ?.addEventListener('click', () => document.getElementById('paramsBtn')?.click());
   document.getElementById('exportPdfBtn')?.addEventListener('click', exportSimulationPdf);
 }
 
 (function init() {
-  const desktopWorkspace = window.matchMedia('(min-width: 992px)');
-  const setSummaryVisibility = () => {
-    document.getElementById('regimenMore').open = desktopWorkspace.matches;
-  };
-  setSummaryVisibility();
-  desktopWorkspace.addEventListener('change', setSummaryVisibility);
-  const mobileInspector = window.matchMedia('(max-width: 690px)');
-  const setInspectorDefault = () => {
-    const inspector = document.getElementById('simulationInspector');
-    if (inspector) inspector.open = !mobileInspector.matches;
-  };
-  setInspectorDefault();
-  mobileInspector.addEventListener('change', setInspectorDefault);
-  window.matchMedia('(max-width: 690px)').addEventListener('change', () => dfsolve());
+  // Printing also changes width media queries. Only a real viewport change
+  // should reset the disclosure defaults or rerender the screen charts.
+  let desktop = innerWidth >= 992,
+    mobile = innerWidth <= 690;
+  const summary = document.getElementById('regimenMore');
+  const inspector = document.getElementById('simulationInspector');
+  summary.open = desktop;
+  inspector.open = !mobile;
+  window.addEventListener('resize', () => {
+    if (document.body.classList.contains('print-report')) return;
+    const nextDesktop = innerWidth >= 992;
+    const nextMobile = innerWidth <= 690;
+    if (desktop !== nextDesktop) {
+      desktop = nextDesktop;
+      summary.open = desktop;
+    }
+    if (mobile !== nextMobile) {
+      mobile = nextMobile;
+      inspector.open = !mobile;
+      dfsolve();
+    }
+  });
   initDrawer();
   populateDrugPicker();
   initializeUnitSelectors();
@@ -2034,7 +2065,7 @@ function wireInputs() {
   initRegimenFiles();
   initTciTargetSchedule();
   initSimulationInspection();
-  window.addEventListener('beforeprint', preparePrint);
+  initSimulationPrinting();
   document.addEventListener(
     'input',
     (event) => {
@@ -2057,7 +2088,10 @@ function wireInputs() {
 
   const resizePlots = new ResizeObserver((entries) => {
     for (const { target, contentRect } of entries) {
-      if (target.data && contentRect.width && contentRect.height) Plotly.Plots.resize(target);
+      if (target.data && contentRect.width && contentRect.height) {
+        refreshEventLabels(target);
+        Plotly.Plots.resize(target);
+      }
     }
   });
   ['myDiv1', 'myDiv2', 'myDiv3', 'tciRatePlot'].forEach((id) =>

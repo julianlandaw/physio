@@ -3,13 +3,44 @@
 let selectedTimelineEvent = null;
 
 function timelineEndTime() {
-  return Math.max(0.1, parseFloatSafe(tfinalnum?.value, 0.1));
+  return latestSimulationContext.params.tfinal;
+}
+
+function focusInspectionTime() {
+  document.getElementById('simulationInspector').open = true;
+  const input = document.getElementById('inspectionTime');
+  input.focus({ preventScroll: true });
+  input.scrollIntoView({ block: 'center' });
 }
 
 function updateTimelineInspectionCursor() {
   const cursor = document.getElementById('doseTimelineCursor');
   if (!cursor) return;
   cursor.style.left = `${clamp(inspectionTime / timelineEndTime(), 0, 1) * 100}%`;
+}
+
+function arrangeBolusLabels(track) {
+  const width = track.clientWidth;
+  if (!width) return;
+  const labels = [
+    ...track.querySelectorAll('.dose-timeline__segment--bolus .dose-timeline__segment-label'),
+  ];
+  // Measure before writing styles so even a long schedule needs one layout pass.
+  const boxes = labels.map((label) => ({
+    start: label.parentElement.offsetLeft,
+    width: label.offsetWidth,
+  }));
+  const right = [-Infinity, -Infinity];
+  labels.forEach((label, index) => {
+    const box = boxes[index];
+    const left = Math.min(box.start, width - box.width);
+    const row = right.findIndex((edge) => edge <= left);
+    if (row >= 0) right[row] = left + box.width + 4;
+    label.style.left = left - box.start + 'px';
+    label.style.setProperty('--label-row', Math.max(0, row));
+    label.classList.toggle('crowded', row < 0);
+  });
+  track.classList.toggle('has-stacked-labels', Number.isFinite(right[1]));
 }
 
 function getTimelineEventDetails(segment, schedule) {
@@ -140,7 +171,7 @@ function duplicateSelectedTimelineEvent() {
   const schedule = getEditableTimelineSchedule();
   const selected = getSelectedTimelineEvent(schedule);
   if (!selected) return;
-  const tfinal = Math.max(0.1, parseFloatSafe(tfinalnum?.value, 0.1));
+  const tfinal = timelineEndTime();
   if (selected.type === 'bolus') {
     const copy = { ...selected.event, time: clamp(selected.event.time + 1, 0, tfinal) };
     schedule.boluses.push(copy);
@@ -169,7 +200,7 @@ function deleteSelectedTimelineEvent() {
 
 function getTimelineTimeFromPointer(event, track) {
   const rect = track.getBoundingClientRect();
-  const tfinal = Math.max(0.1, parseFloatSafe(tfinalnum?.value, 0.1));
+  const tfinal = timelineEndTime();
   const fraction = clamp((event.clientX - rect.left) / Math.max(rect.width, 1), 0, 1);
   return clamp(Math.round(fraction * tfinal * 10) / 10, 0, tfinal);
 }
@@ -259,13 +290,20 @@ function removeTimelineEvent(type, index, id) {
 
 function addTimelineEventAtCurrentTime(type) {
   if (getTciConfig().enabled) return;
+  // The slider snaps to the sample grid. A typed time or chart point can
+  // fall between samples, and an invalid edit must not reuse the last time.
+  const raw = document.getElementById('inspectionTime').value;
+  if (raw !== formatInspectionTime(inspectionTime) && !setInspectionTime(raw)) {
+    focusInspectionTime();
+    return;
+  }
   if (!validateSimulationInputs()) {
     setResultsValidity(false);
     return;
   }
   const schedule = getEditableTimelineSchedule();
   const end = timelineEndTime();
-  const time = clamp(snapInspectionTime(inspectionTime), 0, end);
+  const time = inspectionTime;
   if (type === 'bolus') {
     const added = { time, dose: timelineDefaultBolusDose(schedule), duration: 0 };
     schedule.boluses.push(added);
@@ -277,9 +315,9 @@ function addTimelineEventAtCurrentTime(type) {
     );
     return;
   }
-  const duration = Math.min(1, Math.max(0.1, end));
-  const start = clamp(time, 0, Math.max(0, end - duration));
-  const finish = Math.min(end, start + duration);
+  if (time >= end) return;
+  const start = time;
+  const finish = Math.min(end, start + 1);
   const added = { start, end: finish, rate: timelineDefaultInfusionRate(schedule) };
   schedule.infusions.push(added);
   schedule.infusions.sort((a, b) => a.start - b.start);
@@ -294,6 +332,7 @@ function ensureTimelineEditor() {
   const track = document.getElementById('doseTimelineTrack');
   if (!track || track.dataset.timelineEditorReady === 'true') return;
   track.dataset.timelineEditorReady = 'true';
+  new ResizeObserver(() => arrangeBolusLabels(track)).observe(track);
   document
     .getElementById('timelineAddBolusBtn')
     ?.addEventListener('click', () => addTimelineEventAtCurrentTime('bolus'));
@@ -317,7 +356,7 @@ function ensureTimelineEditor() {
       draft.className = 'dose-timeline__draft';
       track.querySelector('[data-timeline-lane="infusion"]').appendChild(draft);
     }
-    const tfinal = Math.max(0.1, parseFloatSafe(tfinalnum?.value, 0.1));
+    const tfinal = timelineEndTime();
     const left = Math.min(start, end);
     const width = Math.max(0.5, (Math.abs(end - start) / tfinal) * 100);
     draft.style.left = `${(left / tfinal) * 100}%`;
@@ -371,7 +410,11 @@ function ensureTimelineEditor() {
     const schedule = getEditableTimelineSchedule();
     if (dragging) {
       const infusionStart = Math.min(start.time, endTime);
-      const infusionEnd = Math.max(infusionStart + 0.1, Math.max(start.time, endTime));
+      const infusionEnd = Math.min(
+        timelineEndTime(),
+        Math.max(infusionStart + 0.1, start.time, endTime),
+      );
+      if (infusionEnd <= infusionStart) return;
       schedule.infusions.push({
         start: infusionStart,
         end: infusionEnd,

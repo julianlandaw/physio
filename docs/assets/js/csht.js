@@ -326,6 +326,21 @@ function ticks(a, b, n = 5) {
   for (let i = 0; i < 4 * n && start + i * step <= b; i++) out.push(start + i * step);
   return out;
 }
+function drawDurationTicks(ctx, T, width, y, xMap) {
+  const positions = ticks(T[0], T.at(-1), width < 480 ? 3 : 5);
+  const step = positions[1] - positions[0];
+  // Choose precision from the interval, even when durations exceed 10 min.
+  const digits = step > 0 ? Math.max(0, Math.ceil(-Math.log10(step) - 1e-8)) : 0;
+  let right = -Infinity;
+  for (const time of positions) {
+    const text = time.toFixed(Math.min(digits, 100));
+    const x = xMap(time);
+    const half = ctx.measureText(text).width / 2;
+    if (x - half < right + 6) continue;
+    ctx.fillText(text, x, y);
+    right = x + half;
+  }
+}
 function drawHeatmap(r) {
   let { ctx, W, H } = sizeCanvas('heatmap'),
     m = margins.heatmap,
@@ -376,10 +391,7 @@ function drawHeatmap(r) {
   ctx.rotate(-Math.PI / 2);
   ctx.fillText('Time after stop (min)', 0, 0);
   ctx.restore();
-  for (let x of ticks(T[0], T.at(-1), W < 480 ? 3 : 5)) {
-    let px = xMap(x);
-    ctx.fillText(x.toFixed(x >= 10 ? 0 : 1), px, H - 28);
-  }
+  drawDurationTicks(ctx, T, W, H - 28, xMap);
   ctx.textAlign = 'right';
   let yt = yLog ? ticks(Math.log10(yMin), Math.log10(yMax)).map((v) => 10 ** v) : ticks(0, yMax, 5);
   for (let y of yt) ctx.fillText(String(+y.toPrecision(3)), m.l - 7, yMap(y) + 4);
@@ -442,8 +454,7 @@ function drawCurves(r) {
   ctx.rotate(-Math.PI / 2);
   ctx.fillText('Time to decrement (min)', 0, 0);
   ctx.restore();
-  for (let x of ticks(T[0], T.at(-1), W < 480 ? 3 : 5))
-    ctx.fillText(x.toFixed(x >= 10 ? 0 : 1), xMap(x), H - 27);
+  drawDurationTicks(ctx, T, W, H - 27, xMap);
   ctx.textAlign = 'right';
   for (const y of ticks(0, ymax, 5)) {
     ctx.fillText(String(+y.toPrecision(3)), m.l - 7, yMap(y) + 4);

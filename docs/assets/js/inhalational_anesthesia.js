@@ -246,23 +246,26 @@
     });
   });
   $('resetBtn').addEventListener('click', reset);
-  // The container can resize independently of the top-level window.
-  const resize = new ResizeObserver((entries) => {
-    for (const { target, contentRect } of entries) {
+  // Reflect viewport resizes immediately. The observer also covers grid,
+  // inspector and toolbar changes that leave the viewport unchanged.
+  const plots = plotIds.map($);
+  function fitPlots() {
+    for (const plot of plots) {
+      const width = plot.clientWidth,
+        height = plot.clientHeight;
       if (
-        target.data &&
-        contentRect.width > 0 &&
-        contentRect.height > 0 &&
-        (Math.abs(target._fullLayout.width - contentRect.width) > 1 ||
-          Math.abs(target._fullLayout.height - contentRect.height) > 1)
+        plot.data &&
+        width &&
+        height &&
+        (Math.abs(plot._fullLayout.width - width) > 1 ||
+          Math.abs(plot._fullLayout.height - height) > 1)
       )
-        Plotly.relayout(target, {
-          width: Math.floor(contentRect.width),
-          height: Math.floor(contentRect.height),
-        });
+        Plotly.relayout(plot, { width, height });
     }
-  });
-  document.querySelectorAll('.plot').forEach((el) => resize.observe(el));
+  }
+  const resize = new ResizeObserver(fitPlots);
+  plots.forEach((plot) => resize.observe(plot));
+  window.addEventListener('resize', fitPlots);
   render();
   for (const id of plotIds) $(id).on('plotly_click', (event) => inspect(event.points[0].x));
 })();

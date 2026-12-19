@@ -483,12 +483,30 @@
           );
 
           app.reset();
+          app.toggleDarkMode();
+          const beforeReport = input('regimenMore').open;
           app.dispatchEvent(new app.Event('beforeprint'));
+          check(
+            'Printing from dark mode uses a light page and chart',
+            d.documentElement.dataset.theme === 'light' &&
+              input('myDiv1')._fullLayout.paper_bgcolor === '#ffffff',
+          );
           check(
             'Valid print uses the current model and dose snapshot',
             !d.body.classList.contains('invalid-print') &&
-              input('pdfDoseProtocol').textContent.includes('mg/kg'),
+              input('pdfDoseProtocol').textContent.includes('mg/kg') &&
+              input('regimenMore').open &&
+              d.querySelector('.regimen-model-details').open,
           );
+          app.dispatchEvent(new app.Event('afterprint'));
+          check(
+            'Printing restores the prior summary state and theme',
+            input('regimenMore').open === beforeReport &&
+              d.documentElement.dataset.theme === 'dark' &&
+              input('myDiv1')._fullLayout.paper_bgcolor === '#121212' &&
+              !d.body.classList.contains('print-report'),
+          );
+          app.toggleDarkMode();
           const priorReport = input('pdfDoseProtocol').textContent;
           let prints = 0;
           app.print = () => prints++;

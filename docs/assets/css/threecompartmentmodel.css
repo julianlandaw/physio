@@ -1816,10 +1816,6 @@ body.drawer-open .drawer-backdrop {
     width: 100%;
   }
 
-  .regimen-actions .btn {
-    flex: 1 1 0;
-  }
-
   .regimen-overview .regimen-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
@@ -2065,9 +2061,11 @@ body.dark-mode .validation-summary {
 }
 
 .regimen-actions {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
   gap: 8px;
+  margin-top: 8px;
 }
 
 .pdf-report-header {
@@ -2083,7 +2081,7 @@ body.dark-mode .validation-summary {
   display: none;
 }
 
-.regimen-overview h1 {
+.regimen-overview h2 {
   margin: 0;
   color: var(--text);
   font-size: clamp(1.45rem, 3vw, 2rem);
@@ -2395,7 +2393,7 @@ body.dark-mode .simulation-status[data-state='error'] {
 }
 
 .dose-timeline__segment--bolus .dose-timeline__segment-label {
-  top: -19px;
+  top: calc(-19px - var(--label-row, 0) * 17px);
   left: -2px;
   max-width: none;
   padding: 2px 4px;
@@ -2559,9 +2557,7 @@ body.dark-mode .simulation-status[data-state='error'] {
   .regimen-actions {
     width: 100%;
   }
-  .regimen-actions .btn {
-    flex: 1 1 0;
-  }
+
   .regimen-grid,
   .result-grid {
     grid-template-columns: 1fr;
@@ -2691,11 +2687,8 @@ body.dark-mode .field-error {
 .regimen-model-details .simulation-help {
   padding-top: 8px;
 }
-.regimen-actions {
-  margin-top: 12px;
-}
+
 .regimen-overview .regimen-actions .btn {
-  flex: 1 1 auto;
   padding: 7px 6px;
   font-size: 0.78rem;
   white-space: nowrap;
@@ -2740,7 +2733,7 @@ body.dark-mode .field-error {
   .regimen-overview__heading .eyebrow {
     display: none;
   }
-  .regimen-overview h1 {
+  .regimen-overview h2 {
     font-size: 1.2rem;
   }
   .regimen-item--identity {
@@ -2789,7 +2782,7 @@ body.dark-mode .field-error {
   .content-header {
     gap: 4px;
   }
-  .content-header h2 {
+  .content-header :is(h1, h2) {
     font-size: 1.2rem;
   }
   .content-header .eyebrow {
@@ -2960,9 +2953,9 @@ body.schedule-editor-open {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 16px;
-  margin-top: 16px;
-  padding-top: 12px;
+  gap: 4px 10px;
+  margin-top: 4px;
+  padding-top: 4px;
   border-top: 1px solid var(--border);
 }
 .draft-tools label {
@@ -3141,6 +3134,12 @@ body.schedule-editor-open {
   .dosing-mode,
   #mainValidationSummary,
   .chart-toolbar,
+  .dose-timeline__meta,
+  .draft-tools,
+  #regimenFileStatus,
+  .modebar-container,
+  .preset-source-link,
+  .dose-timeline__cursor,
   .schedule-editor,
   .simulation-help,
   .simulation-status,
@@ -3243,10 +3242,47 @@ body.schedule-editor-open {
     height: 55mm;
   }
   .plot--small {
-    height: 70mm;
+    height: 100mm;
+  }
+  .result-grid.peaks {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .pdf-report-header p,
+  .model-provenance a {
+    color: #0b605b;
+  }
+  .pdf-report-header {
+    border-color: #0b605b;
+  }
+  .pdf-report-header .pdf-report-disclaimer {
+    color: #444;
+    text-transform: none;
+    letter-spacing: normal;
   }
   .dose-timeline {
-    margin: 0 3mm;
+    margin: 0 3mm 0 16mm;
+  }
+  .regimen-column .regimen-overview {
+    max-width: none;
+    margin: 0 0 4mm;
+  }
+  .regimen-grid .regimen-item--identity {
+    display: block;
+  }
+  .regimen-overview .regimen-grid {
+    grid-template-columns: 1fr 1fr 3fr;
+    gap: 2mm;
+  }
+  .regimen-item.regimen-item--wide {
+    grid-column: auto;
+  }
+  .regimen-model-details {
+    font-size: 9pt;
+  }
+  .distribution-details .col-lg-6 {
+    flex: 0 0 100%;
+    max-width: 100%;
+    break-inside: avoid;
   }
   .dose-timeline__help {
     display: none;
@@ -3368,17 +3404,18 @@ body.schedule-editor-open {
     color: var(--ink);
   }
   .pk .regimen-overview {
+    padding: 14px;
     background: var(--panel);
     margin-bottom: 8px;
     box-shadow: var(--shade);
   }
-  .pk .regimen-overview h1,
-  .pk .content-header h2 {
+  .pk .regimen-overview h2,
+  .pk .content-header :is(h1, h2) {
     font: 500 clamp(26px, 2.5vw, 39px) / 1.13 var(--serif);
     letter-spacing: -0.04em;
     color: var(--ink);
   }
-  .pk .regimen-overview h1 {
+  .pk .regimen-overview h2 {
     font-size: 27px;
   }
   .pk .eyebrow {
@@ -3511,9 +3548,7 @@ body.schedule-editor-open {
   .pk .regimen-overview {
     min-width: 0;
   }
-  .pk .regimen-overview {
-    padding: 16px;
-  }
+
   .pk .appbar__left {
     flex: 1;
   }
@@ -3551,6 +3586,10 @@ body.schedule-editor-open {
   }
 }
 @media screen and (max-width: 690px) {
+  body.pk {
+    height: auto;
+    min-height: 100%;
+  }
   .pk .appbar__left {
     flex-basis: 100%;
   }
@@ -3566,11 +3605,9 @@ body.schedule-editor-open {
   .pk .app-content {
     padding: 10px;
   }
-  .pk .regimen-overview {
-    padding: 10px;
-  }
-  .pk .regimen-overview h1,
-  .pk .content-header h2 {
+
+  .pk .regimen-overview h2,
+  .pk .content-header :is(h1, h2) {
     font-size: 22px;
   }
   .pk .content-header {
@@ -3617,7 +3654,7 @@ body.schedule-editor-open {
     order: 2;
     min-width: 0;
   }
-  .pk .primary-plot-card > .card-body > :is(.guide, .chart-toolbar, #myDiv1) {
+  .pk .primary-plot-card > .card-body > :where(.guide, .chart-toolbar, #chartView) {
     order: 1;
   }
   .pk .peaks {
@@ -3641,7 +3678,7 @@ body.schedule-editor-open {
   .pk .regimen-history .btn {
     padding-inline: 7px;
   }
-  .pk .regimen-overview h1 {
+  .pk .regimen-overview h2 {
     font-size: 21px;
   }
   .pk .regimen-overview__heading {
@@ -3679,19 +3716,22 @@ body.schedule-editor-open {
   .jump-chart {
     display: inline-flex;
   }
-  #myDiv1 {
+  #chartView,
+  #regimen {
     scroll-margin-top: calc(var(--appbar-h) + 12px);
   }
 }
 @media screen and (max-width: 690px) {
-  #myDiv1 {
+  #chartView,
+  #regimen {
     scroll-margin-top: 104px;
   }
 }
-@media screen and (max-width: 370px), screen and (min-width: 691px) and (max-width: 840px) {
+@media screen and (max-width: 400px), screen and (min-width: 691px) and (max-width: 840px) {
   .pk .appbar__right .btn {
-    padding-inline: 6px;
-    font-size: 13px;
+    padding-inline: 4px;
+    font-size: clamp(12px, 3.4vw, 14px);
+    white-space: nowrap;
   }
   .pk .appbar__right {
     gap: 4px;
@@ -3709,10 +3749,10 @@ body.schedule-editor-open {
   }
   .pk .regimen-overview__heading {
     position: sticky;
-    top: -16px;
+    top: -14px;
     z-index: 1;
     background: var(--panel);
-    margin: -16px -16px 12px;
+    margin: -14px -14px 8px;
     padding: 12px 16px;
     border-bottom: 1px solid var(--line);
   }
@@ -3724,7 +3764,7 @@ body.schedule-editor-open {
   .pk .content-header {
     margin-bottom: 10px;
   }
-  .pk .content-header h2 {
+  .pk .content-header :is(h1, h2) {
     font-size: 28px;
   }
   .pk .primary-plot-card .card-body {
@@ -3748,19 +3788,32 @@ body.schedule-editor-open {
   }
 }
 
-/* On short screens, leave the height for the curves and put the readouts
-   and experiment immediately below the graph. */
-@media screen and (min-width: 992px) and (max-height: 710px),
-  screen and (min-width: 992px) and (max-width: 1180px) and (max-height: 765px) {
+/* On short screens put the experiment below the graph. */
+@media screen and (max-width: 690px) and (max-height: 760px) {
+  .pk .primary-plot-card > .card-body > .guide {
+    order: 2;
+  }
+  .pk .plot--primary {
+    height: max(310px, 50svh);
+  }
+}
+@media screen and (min-width: 691px) and (max-height: 710px),
+  screen and (min-width: 691px) and (max-width: 1180px) and (max-height: 765px),
+  screen and (min-width: 691px) and (max-width: 991px) and (max-height: 860px) {
   .pk .primary-plot-card > .card-body {
     display: flex;
     flex-direction: column;
   }
-  .pk .primary-plot-card > .card-body > :is(.chart-toolbar, #myDiv1, .range-key) {
+  .pk .primary-plot-card > .card-body > :is(.chart-toolbar, #chartView, .range-key) {
     order: -1;
   }
   .pk .peaks {
     margin: 0 0 12px;
+  }
+}
+@media screen and (min-width: 691px) and (max-width: 991px) {
+  .pk .plot--primary {
+    height: clamp(310px, 60svh, 480px);
   }
 }
 
@@ -3795,6 +3848,27 @@ body.schedule-editor-open {
   color: #132e39;
 }
 
+.pk.invalid-print .modebar-container {
+  display: none;
+}
+#chartWarning:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-block: 8px;
+  padding: 8px 10px;
+  border-left: 3px solid var(--amber);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+}
+#chartView:focus {
+  outline-offset: 4px;
+}
+
 .pk .chart-window-buttons .btn[aria-pressed='true'],
 .pk #scaleToggleBtnTop[aria-pressed='true'] {
   color: #fff;
@@ -3810,11 +3884,6 @@ body.schedule-editor-open {
 }
 
 /* Export disclosure */
-.pk .regimen-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
 
 .pk .regimen-actions .btn {
   width: 100%;
@@ -3867,12 +3936,7 @@ body.schedule-editor-open {
 /* Make the desktop panel's internal scrolling visible rather than looking clipped. */
 .pk .sim-scroll {
   scrollbar-width: auto;
-  padding-bottom: 4px;
-  scrollbar-color: var(--line) var(--panel);
-}
-
-.pk .regimen-overview {
-  padding: 14px;
+  scrollbar-color: var(--muted) var(--panel);
 }
 
 .pk .regimen-overview__heading {
@@ -3881,12 +3945,6 @@ body.schedule-editor-open {
 
 .pk .regimen-model-details {
   margin: 6px 0;
-}
-
-.pk .draft-tools {
-  margin-top: 8px;
-  padding-top: 8px;
-  gap: 4px 10px;
 }
 
 .pk .sim-scroll::-webkit-scrollbar {
@@ -3900,7 +3958,7 @@ body.schedule-editor-open {
 .pk .sim-scroll::-webkit-scrollbar-thumb {
   border: 2px solid var(--panel);
   border-radius: 999px;
-  background: var(--line);
+  background: var(--muted);
 }
 
 /* Timeline controls, scale, and inspected-time cursor */
@@ -3927,6 +3985,19 @@ body.schedule-editor-open {
 .dose-timeline__actions .btn {
   padding: 0.25rem 0.5rem;
   font-size: 0.72rem;
+}
+.dose-timeline__segment-label.crowded {
+  visibility: hidden;
+}
+.dose-timeline__track.has-stacked-labels {
+  margin-top: 40px;
+}
+.dose-timeline__segment:hover,
+.dose-timeline__segment:focus-visible {
+  z-index: 4;
+}
+.dose-timeline__segment--bolus:is(:hover, :focus-visible) .dose-timeline__segment-label {
+  visibility: visible;
 }
 
 .dose-timeline__cursor {
@@ -4077,13 +4148,4 @@ body.schedule-editor-open {
 
 .pk .regimen-overview .regimen-grid {
   margin-top: 10px;
-}
-
-.pk .regimen-actions {
-  margin-top: 8px;
-}
-
-.pk .draft-tools {
-  margin-top: 4px;
-  padding-top: 4px;
 }

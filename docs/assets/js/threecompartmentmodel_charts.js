@@ -19,22 +19,23 @@ function updateChartWindowButtons() {
   });
 }
 
-function syncChartWindowButtonsFromPlot() {
-  const plot = document.getElementById('myDiv1');
-  const axis = plot?._fullLayout?.xaxis;
-  const range = axis?.range;
-  if (!range) return;
-  const end = parseFloatSafe(document.getElementById('tfinal')?.value, 240);
-  if (axis.autorange) {
-    activeChartWindow = 'full';
-  } else {
-    const match = [
-      ['10', Math.min(end, 10)],
-      ['60', Math.min(end, 60)],
-      ['full', end],
-    ].find(([, target]) => Math.abs(range[0]) < 1e-6 && Math.abs(range[1] - target) < 1e-6);
-    activeChartWindow = match ? match[0] : null;
+function chartWindowEnd(preset, plotId = 'myDiv1') {
+  let end = latestSimulationContext.params.tfinal;
+  if (plotId === 'myDiv1' && compareMode) {
+    for (const strategy of strategies) {
+      if (strategy.drug === currentDrug) end = Math.max(end, strategy.inputs.tfinal);
+    }
   }
+  return preset === 'full' ? end : Math.min(end, Number(preset));
+}
+
+function syncChartWindowButtonsFromPlot() {
+  const { range, autorange } = document.getElementById('myDiv1')._fullLayout.xaxis;
+  const matches = (preset) =>
+    Math.abs(range[0]) < 1e-6 && Math.abs(range[1] - chartWindowEnd(preset)) < 1e-6;
+  if (autorange) activeChartWindow = 'full';
+  else if (!activeChartWindow || !matches(activeChartWindow))
+    activeChartWindow = ['full', '10', '60'].find(matches) ?? null;
   updateChartWindowButtons();
 }
 
@@ -43,26 +44,47 @@ function renderPlot(id, traces, layout) {
   const themed = themedPlotLayout(layout);
   themed.uirevision = `${currentDrug}:${chartRevision}`;
   themed.yaxis.uirevision = `${chartRevision}:${isLogScale}`;
-  const rendered = Plotly.react(target || id, traces, themed, chartConfig());
-  if (id === 'myDiv1' && target) {
-    if (!target.chartWindowListener && typeof target.on === 'function') {
-      target.chartWindowListener = () => syncChartWindowButtonsFromPlot();
-      target.on('plotly_relayout', target.chartWindowListener);
-    }
-    updateChartWindowButtons();
+  const sameRun = target.layout?.uirevision === themed.uirevision;
+  if (id === 'myDiv1' && !sameRun) activeChartWindow = 'full';
+  // Recompute presets from the current duration. A free zoom keeps its range.
+  const range = activeChartWindow
+    ? [0, chartWindowEnd(activeChartWindow, id)]
+    : sameRun
+      ? target._fullLayout?.xaxis.range.slice()
+      : undefined;
+  if (range) Object.assign(themed.xaxis, { range, autorange: false });
+  if (themed.annotations?.length) {
+    themed.margin.t = 68;
+    themed.title.y = 0.98;
+    themed.title.yanchor = 'top';
+    themed.annotations = positionEventLabels(themed.annotations, target.clientWidth, range);
   }
+  const rendered = Plotly.react(target, traces, themed, chartConfig());
+  if (!target.chartWindowListener) {
+    target.chartWindowListener = (changes) => {
+      if (
+        !Object.keys(changes).some(
+          (key) => key.startsWith('xaxis.range') || key === 'xaxis.autorange',
+        )
+      )
+        return;
+      if (id === 'myDiv1') syncChartWindowButtonsFromPlot();
+      refreshEventLabels(target);
+    };
+    target.on('plotly_relayout', target.chartWindowListener);
+  }
+  if (id === 'myDiv1') updateChartWindowButtons();
   return rendered;
 }
 
 function setChartWindow(windowMinutes) {
   activeChartWindow = String(windowMinutes);
   updateChartWindowButtons();
-  const end = parseFloatSafe(tfinalnum.value, 240);
-  const range = [0, windowMinutes === 'full' ? end : Math.min(end, Number(windowMinutes))];
-  ['myDiv1', 'myDiv2', 'myDiv3', 'tciRatePlot'].forEach((id) => {
-    if (document.getElementById(id)?.data)
-      Plotly.relayout(id, { 'xaxis.range': range, 'xaxis.autorange': false });
-  });
+  for (const plot of $$('.plot')) {
+    if (!plot.data) continue;
+    const end = chartWindowEnd(activeChartWindow, plot.id);
+    Plotly.relayout(plot, { 'xaxis.range': [0, end], 'xaxis.autorange': false });
+  }
 }
 
 const lightLayout = {
@@ -132,7 +154,17 @@ document.addEventListener('physio:theme', () => {
   ['myDiv1', 'myDiv2', 'myDiv3', 'tciRatePlot'].forEach((id) => {
     const plot = document.getElementById(id);
     if (!plot?.data) return;
+    const colors = eventColors();
+    const markerStyles = {};
+    plot.layout.annotations?.forEach((annotation, i) => {
+      if (colors[annotation.name])
+        markerStyles[`annotations[${i}].font.color`] = colors[annotation.name];
+    });
+    plot.layout.shapes?.forEach((shape, i) => {
+      if (colors[shape.name]) markerStyles[`shapes[${i}].line.color`] = colors[shape.name];
+    });
     Plotly.relayout(plot, {
+      ...markerStyles,
       font: theme.font,
       paper_bgcolor: theme.paper_bgcolor,
       plot_bgcolor: theme.plot_bgcolor,
@@ -364,184 +396,103 @@ function plotComparisonFromCurrent() {
   renderCompareResults(metricsRows, unitLabel);
 }
 
+function eventColors() {
+  return document.body.classList.contains('dark-mode')
+    ? { bolus: '#ffab98', infusion: '#94c6ff', stop: '#6fe1be' }
+    : { bolus: '#a82d20', infusion: '#20589c', stop: '#096847' };
+}
+
 function addEventMarkers(layout) {
-  const finalTime = parseFloatSafe(document.getElementById('tfinal')?.value, 0);
+  const { params, tci, schedule } = latestSimulationContext;
+  const end = params.tfinal;
+  const colors = eventColors();
   layout.shapes = [];
   layout.annotations = [];
-  const tci = getTciConfig();
+  function mark(kind, time, label) {
+    if (!(time >= 0 && time <= end)) return;
+    layout.shapes.push({
+      name: kind,
+      type: 'line',
+      x0: time,
+      x1: time,
+      y0: 0,
+      y1: 1,
+      xref: 'x',
+      yref: 'paper',
+      line: { color: colors[kind], width: 0.9, dash: 'dot' },
+    });
+    if (label)
+      layout.annotations.push({
+        name: kind,
+        x: time,
+        y: 1,
+        xref: 'x',
+        yref: 'paper',
+        text: label,
+        showarrow: false,
+        yanchor: 'bottom',
+        font: { color: colors[kind], size: 11 },
+      });
+  }
+
   if (tci.enabled) {
-    const stopTime = Math.min(tci.stopTime, finalTime);
-    if (stopTime > 0 && stopTime < finalTime) {
-      layout.shapes.push({
-        type: 'line',
-        x0: stopTime,
-        x1: stopTime,
-        y0: 0,
-        y1: 1,
-        xref: 'x',
-        yref: 'paper',
-        line: { color: '#198754', width: 0.8, dash: 'dot' },
-      });
-      layout.annotations.push({
-        x: stopTime,
-        y: 1,
-        xref: 'x',
-        yref: 'paper',
-        text: 'TCI stop',
-        showarrow: false,
-        yanchor: 'bottom',
-        font: { color: '#198754', size: 10 },
+    if (tci.stopTime > 0 && tci.stopTime < end) mark('stop', tci.stopTime, 'TCI stop');
+  } else if (!schedule.enabled) {
+    const finish = params.tbolus + params.tinfusion;
+    if (params.tbolus > 0 && params.tbolus < end && params.b > 0)
+      mark('bolus', params.tbolus, 'Bolus');
+    if (finish > 0 && finish < end && params.infusion > 0) mark('infusion', finish, 'Infusion end');
+  } else {
+    schedule.boluses.forEach((bolus, i) => mark('bolus', bolus.time, i < 6 && `B${i + 1}`));
+    const infusions = schedule.infusions;
+    if (infusions.length > MAX_VISIBLE_SCHEDULE_SEGMENTS) {
+      mark('infusion', infusions[0].start, 'Variable infusion start');
+      mark('infusion', infusions.at(-1).end, 'Variable infusion end');
+    } else {
+      infusions.forEach((event, i) => {
+        mark('infusion', event.start, i < 4 && `I${i + 1}s`);
+        mark('infusion', event.end, i < 4 && `I${i + 1}e`);
       });
     }
-    return layout;
-  }
-  const schedule = getScheduleFromDOM();
-
-  if (!schedule || !schedule.enabled) {
-    const bolusTime = parseFloatSafe(document.getElementById('tbolus')?.value, 0);
-    const infusionStop = parseFloatSafe(document.getElementById('tinfusion')?.value, 0) + bolusTime;
-
-    if (bolusTime > 0 && bolusTime < finalTime) {
-      layout.shapes.push({
-        type: 'line',
-        x0: bolusTime,
-        x1: bolusTime,
-        y0: 0,
-        y1: 1,
-        xref: 'x',
-        yref: 'paper',
-        line: { color: 'red', width: 0.6, dash: 'dot' },
-      });
-      layout.annotations.push({
-        x: bolusTime,
-        y: 1,
-        xref: 'x',
-        yref: 'paper',
-        text: 'Bolus',
-        showarrow: false,
-        yanchor: 'bottom',
-        font: { color: 'red', size: 10 },
-      });
-    }
-
-    if (infusionStop > 0 && infusionStop < finalTime) {
-      layout.shapes.push({
-        type: 'line',
-        x0: infusionStop,
-        x1: infusionStop,
-        y0: 0,
-        y1: 1,
-        xref: 'x',
-        yref: 'paper',
-        line: { color: 'blue', width: 0.6, dash: 'dot' },
-      });
-      layout.annotations.push({
-        x: infusionStop,
-        y: 1,
-        xref: 'x',
-        yref: 'paper',
-        text: 'Infusion End',
-        showarrow: false,
-        yanchor: 'bottom',
-        font: { color: 'blue', size: 10 },
-      });
-    }
-    return layout;
   }
 
-  const boluses = (schedule.boluses || []).filter((b) => Number.isFinite(b.time));
-  const infs = (schedule.infusions || []).filter(
-    (i) => Number.isFinite(i.start) && Number.isFinite(i.end),
-  );
-
-  boluses.forEach((b, k) => {
-    const t = b.time;
-    if (t >= 0 && t <= finalTime) {
-      layout.shapes.push({
-        type: 'line',
-        x0: t,
-        x1: t,
-        y0: 0,
-        y1: 1,
-        xref: 'x',
-        yref: 'paper',
-        line: { color: 'red', width: 0.6, dash: 'dot' },
-      });
-      if (k < 6)
-        layout.annotations.push({
-          x: t,
-          y: 1,
-          xref: 'x',
-          yref: 'paper',
-          text: `B${k + 1}`,
-          showarrow: false,
-          yanchor: 'bottom',
-          font: { color: 'red', size: 10 },
-        });
-    }
-  });
-
-  if (infs.length > MAX_VISIBLE_SCHEDULE_SEGMENTS) {
-    [infs[0].start, infs[infs.length - 1].end].forEach((time, index) => {
-      if (time >= 0 && time <= finalTime) {
-        layout.shapes.push({
-          type: 'line',
-          x0: time,
-          x1: time,
-          y0: 0,
-          y1: 1,
-          xref: 'x',
-          yref: 'paper',
-          line: { color: 'blue', width: 0.6, dash: 'dot' },
-        });
-        layout.annotations.push({
-          x: time,
-          y: 1,
-          xref: 'x',
-          yref: 'paper',
-          text: index === 0 ? 'Variable infusion start' : 'Variable infusion end',
-          showarrow: false,
-          yanchor: 'bottom',
-          font: { color: 'blue', size: 10 },
-        });
-      }
-    });
-    return layout;
-  }
-
-  infs.forEach((seg, k) => {
-    const s = Math.max(0, seg.start);
-    const e = Math.max(0, seg.end);
-    [s, e].forEach((t, j) => {
-      if (t >= 0 && t <= finalTime) {
-        layout.shapes.push({
-          type: 'line',
-          x0: t,
-          x1: t,
-          y0: 0,
-          y1: 1,
-          xref: 'x',
-          yref: 'paper',
-          line: { color: 'blue', width: 0.6, dash: 'dot' },
-        });
-        if (k < 4) {
-          const label = j === 0 ? `I${k + 1}s` : `I${k + 1}e`;
-          layout.annotations.push({
-            x: t,
-            y: 1,
-            xref: 'x',
-            yref: 'paper',
-            text: label,
-            showarrow: false,
-            yanchor: 'bottom',
-            font: { color: 'blue', size: 10 },
-          });
-        }
-      }
-    });
-  });
-
+  layout.annotations.sort((a, b) => a.x - b.x);
   return layout;
+}
+
+// Stagger nearby labels. Keep the event lines even when neither row fits.
+function positionEventLabels(
+  annotations,
+  width,
+  [start, end] = [0, latestSimulationContext.params.tfinal],
+) {
+  const available = Math.max(150, width - 90);
+  const rightEdges = [-Infinity, -Infinity];
+  return annotations.map((label) => {
+    const x = (available * (label.x - start)) / (end - start);
+    const size = label.text.length * 6 + 7;
+    const xanchor = x < size / 2 ? 'left' : x > available - size / 2 ? 'right' : 'center';
+    const left = xanchor === 'left' ? x : xanchor === 'right' ? x - size : x - size / 2;
+    const row = rightEdges.findIndex((right) => right <= left);
+    const visible = x >= 0 && x <= available && row >= 0;
+    if (visible) rightEdges[row] = left + size + 4;
+    return { ...label, visible, xanchor, yshift: row === 1 ? 14 : 0 };
+  });
+}
+
+function refreshEventLabels(plot) {
+  const labels = plot.layout?.annotations;
+  if (!labels?.length || !plot.clientWidth) return;
+  const updated = positionEventLabels(labels, plot.clientWidth, plot._fullLayout.xaxis.range);
+  if (
+    updated.some(
+      (item, i) =>
+        item.visible !== labels[i].visible ||
+        item.xanchor !== labels[i].xanchor ||
+        item.yshift !== labels[i].yshift,
+    )
+  )
+    Plotly.relayout(plot, { annotations: updated });
 }
 
 function updateTciReplayComparison(simulation, schedule, tci) {
