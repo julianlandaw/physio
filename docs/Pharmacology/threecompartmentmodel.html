@@ -77,6 +77,7 @@
             <path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z" />
           </svg>
         </button>
+        <a href="#myDiv1" class="btn btn-sm btn-outline-secondary jump-chart">Chart ↓</a>
         <div class="btn-group btn-group-sm" role="group" aria-label="Display controls">
           <button
             class="btn btn-outline-secondary"
@@ -818,282 +819,294 @@
           prescription, pump program, or substitute for clinical judgment.
         </p>
       </header>
-      <section class="regimen-overview" aria-labelledby="regimenHeading">
-        <div class="regimen-overview__heading">
-          <div>
-            <p class="eyebrow">Regimen settings</p>
-            <h1 id="regimenHeading">Regimen</h1>
+      <div class="regimen-column sim-controls">
+        <section class="regimen-overview sim-scroll" tabindex="0" aria-labelledby="regimenHeading">
+          <div class="regimen-overview__heading">
+            <div>
+              <p class="eyebrow">Regimen settings</p>
+              <h1 id="regimenHeading">Regimen</h1>
+            </div>
+            <div class="regimen-history" role="group" aria-label="Regimen edit history">
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-secondary"
+                id="undoRegimenBtn"
+                data-regimen-history="undo"
+                disabled
+              >
+                Undo
+              </button>
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-secondary"
+                id="redoRegimenBtn"
+                data-regimen-history="redo"
+                disabled
+              >
+                Redo
+              </button>
+              <span id="regimenHistoryStatus" class="sr-only" role="status"></span>
+            </div>
           </div>
-          <div class="regimen-history" role="group" aria-label="Regimen edit history">
-            <button
-              type="button"
-              class="btn btn-sm btn-outline-secondary"
-              id="undoRegimenBtn"
-              data-regimen-history="undo"
-              disabled
+          <fieldset class="dosing-mode">
+            <legend>Dosing mode</legend>
+            <input
+              type="radio"
+              name="dosingMode"
+              id="dosingModeBasic"
+              value="basic"
+              checked
+            /><label for="dosingModeBasic">Basic dosing</label>
+            <input type="radio" name="dosingMode" id="dosingModeTci" value="tci" /><label
+              for="dosingModeTci"
+              >TCI</label
             >
-              Undo
-            </button>
-            <button
-              type="button"
-              class="btn btn-sm btn-outline-secondary"
-              id="redoRegimenBtn"
-              data-regimen-history="redo"
-              disabled
+            <input type="radio" name="dosingMode" id="dosingModeSchedule" value="schedule" /><label
+              for="dosingModeSchedule"
+              >Schedule</label
             >
-              Redo
+          </fieldset>
+          <div id="mainValidationSummary" class="validation-summary" hidden>
+            <p id="mainInputErrors" role="alert"></p>
+            <div id="mainScheduleErrorLinks" class="schedule-error-links"></div>
+            <button type="button" class="btn btn-sm btn-outline-danger" id="reviewInvalidInputsBtn">
+              Review errors in settings
             </button>
-            <span id="regimenHistoryStatus" class="sr-only" role="status"></span>
           </div>
-        </div>
-        <fieldset class="dosing-mode">
-          <legend>Dosing mode</legend>
-          <input type="radio" name="dosingMode" id="dosingModeBasic" value="basic" checked /><label
-            for="dosingModeBasic"
-            >Basic dosing</label
-          >
-          <input type="radio" name="dosingMode" id="dosingModeTci" value="tci" /><label
-            for="dosingModeTci"
-            >TCI</label
-          >
-          <input type="radio" name="dosingMode" id="dosingModeSchedule" value="schedule" /><label
-            for="dosingModeSchedule"
-            >Schedule</label
-          >
-        </fieldset>
-        <div id="mainValidationSummary" class="validation-summary" hidden>
-          <p id="mainInputErrors" role="alert"></p>
-          <div id="mainScheduleErrorLinks" class="schedule-error-links"></div>
-          <button type="button" class="btn btn-sm btn-outline-danger" id="reviewInvalidInputsBtn">
-            Review errors in settings
-          </button>
-        </div>
-        <div class="quick-dose-editor__fields common-dose-fields">
-          <label for="mainWeight"
-            >Weight (kg)<input
-              type="number"
-              class="form-control form-control-sm"
-              id="mainWeight"
-              min="0"
-              step="any"
-              inputmode="decimal"
-          /></label>
-          <label for="mainFinalTime"
-            >Simulation end (min)<input
-              type="number"
-              class="form-control form-control-sm"
-              id="mainFinalTime"
-              min="0"
-              max="1440"
-              step="any"
-              inputmode="decimal"
-          /></label>
-        </div>
-        <section class="quick-dose-editor" aria-labelledby="quickDoseEditorHeading">
-          <div class="quick-dose-editor__heading">
-            <span id="quickDoseEditorHeading">Quick dose adjustments</span>
-            <small id="quickDoseEditorHint">Updates the current bolus and infusion.</small>
+          <div class="quick-dose-editor__fields common-dose-fields">
+            <label for="mainWeight"
+              >Weight (kg)<input
+                type="number"
+                class="form-control form-control-sm"
+                id="mainWeight"
+                min="0"
+                step="any"
+                inputmode="decimal"
+            /></label>
+            <label for="mainFinalTime"
+              >Simulation end (min)<input
+                type="number"
+                class="form-control form-control-sm"
+                id="mainFinalTime"
+                min="0"
+                max="1440"
+                step="any"
+                inputmode="decimal"
+            /></label>
           </div>
-          <div class="quick-dose-editor__fields" id="mainManualControls">
-            <label for="mainBolusAmount"
-              ><span id="mainBolusLabel">Bolus</span> <span id="mainBolusUnit">mg/kg</span>
-              <input
-                type="number"
-                class="form-control form-control-sm"
-                id="mainBolusAmount"
-                min="0"
-                step="any"
-                inputmode="decimal"
-              />
-            </label>
-            <label for="mainLoadingDuration" class="basic-only"
-              >Loading duration (min)
-              <input
-                type="number"
-                class="form-control form-control-sm"
-                id="mainLoadingDuration"
-                min="0"
-                step="any"
-                inputmode="decimal"
-              />
-            </label>
-            <label for="mainInfusionRate"
-              ><span id="mainInfusionLabel">Infusion</span>
-              <span id="mainInfusionUnit">mg/kg/min</span>
-              <input
-                type="number"
-                class="form-control form-control-sm"
-                id="mainInfusionRate"
-                min="0"
-                step="any"
-                inputmode="decimal"
-              />
-            </label>
-            <label for="mainInfusionDuration" class="basic-only"
-              >Infusion duration (min)
-              <input
-                type="number"
-                class="form-control form-control-sm"
-                id="mainInfusionDuration"
-                min="0"
-                step="any"
-                inputmode="decimal"
-              />
-            </label>
-          </div>
-          <div
-            class="quick-dose-editor__fields quick-dose-editor__fields--tci"
-            id="mainTciControls"
-            hidden
-          >
-            <label for="mainTciTargetType"
-              >Target
-              <select class="form-control form-control-sm" id="mainTciTargetType">
-                <option value="cp">Plasma (Cp)</option>
-                <option value="ce">Effect site (Ce)</option>
-              </select>
-            </label>
-            <label for="mainTciTarget"
-              >Target <span id="mainTciTargetUnit">mg/mL</span>
-              <input
-                type="number"
-                class="form-control form-control-sm"
-                id="mainTciTarget"
-                min="0"
-                step="any"
-                inputmode="decimal"
-              />
-            </label>
-            <label for="mainTciMaxRate"
-              >Maximum rate <span id="mainTciMaxRateUnit">mg/kg/min</span>
-              <input
-                type="number"
-                class="form-control form-control-sm"
-                id="mainTciMaxRate"
-                min="0"
-                step="any"
-                inputmode="decimal"
-              />
-            </label>
-            <label for="mainTciStopTime"
-              >Stop at (min)
-              <input
-                type="number"
-                class="form-control form-control-sm"
-                id="mainTciStopTime"
-                min="0"
-                step="any"
-                inputmode="decimal"
-              />
-            </label>
-          </div>
-          <details id="tciTargetScheduleEditor" class="tci-target-schedule" hidden>
-            <summary>Target changes over time</summary>
-            <p class="small">
-              The initial target applies from time 0. Add changes in increasing time order, before
-              TCI stops. All targets use <span id="tciChangeUnit"></span>.
-            </p>
-            <table id="tciTargetChanges" class="table table-sm">
-              <thead>
-                <tr>
-                  <th>Time (min)</th>
-                  <th>New target</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody></tbody>
-            </table>
-            <button type="button" id="addTciTargetChangeBtn" class="btn btn-sm btn-outline-primary">
-              Add target change
+          <section class="quick-dose-editor" aria-labelledby="quickDoseEditorHeading">
+            <div class="quick-dose-editor__heading">
+              <span id="quickDoseEditorHeading">Quick dose adjustments</span>
+              <small id="quickDoseEditorHint">Updates the current bolus and infusion.</small>
+            </div>
+            <div class="quick-dose-editor__fields" id="mainManualControls">
+              <label for="mainBolusAmount"
+                ><span id="mainBolusLabel">Bolus</span> <span id="mainBolusUnit">mg/kg</span>
+                <input
+                  type="number"
+                  class="form-control form-control-sm"
+                  id="mainBolusAmount"
+                  min="0"
+                  step="any"
+                  inputmode="decimal"
+                />
+              </label>
+              <label for="mainLoadingDuration" class="basic-only"
+                >Loading duration (min)
+                <input
+                  type="number"
+                  class="form-control form-control-sm"
+                  id="mainLoadingDuration"
+                  min="0"
+                  step="any"
+                  inputmode="decimal"
+                />
+              </label>
+              <label for="mainInfusionRate"
+                ><span id="mainInfusionLabel">Infusion</span>
+                <span id="mainInfusionUnit">mg/kg/min</span>
+                <input
+                  type="number"
+                  class="form-control form-control-sm"
+                  id="mainInfusionRate"
+                  min="0"
+                  step="any"
+                  inputmode="decimal"
+                />
+              </label>
+              <label for="mainInfusionDuration" class="basic-only"
+                >Infusion duration (min)
+                <input
+                  type="number"
+                  class="form-control form-control-sm"
+                  id="mainInfusionDuration"
+                  min="0"
+                  step="any"
+                  inputmode="decimal"
+                />
+              </label>
+            </div>
+            <div
+              class="quick-dose-editor__fields quick-dose-editor__fields--tci"
+              id="mainTciControls"
+              hidden
+            >
+              <label for="mainTciTargetType"
+                >Target
+                <select class="form-control form-control-sm" id="mainTciTargetType">
+                  <option value="cp">Plasma (Cp)</option>
+                  <option value="ce">Effect site (Ce)</option>
+                </select>
+              </label>
+              <label for="mainTciTarget"
+                >Target <span id="mainTciTargetUnit">mg/mL</span>
+                <input
+                  type="number"
+                  class="form-control form-control-sm"
+                  id="mainTciTarget"
+                  min="0"
+                  step="any"
+                  inputmode="decimal"
+                />
+              </label>
+              <label for="mainTciMaxRate"
+                >Maximum rate <span id="mainTciMaxRateUnit">mg/kg/min</span>
+                <input
+                  type="number"
+                  class="form-control form-control-sm"
+                  id="mainTciMaxRate"
+                  min="0"
+                  step="any"
+                  inputmode="decimal"
+                />
+              </label>
+              <label for="mainTciStopTime"
+                >Stop at (min)
+                <input
+                  type="number"
+                  class="form-control form-control-sm"
+                  id="mainTciStopTime"
+                  min="0"
+                  step="any"
+                  inputmode="decimal"
+                />
+              </label>
+            </div>
+            <details id="tciTargetScheduleEditor" class="tci-target-schedule" hidden>
+              <summary>Target changes over time</summary>
+              <p class="small">
+                The initial target applies from time 0. Add changes in increasing time order, before
+                TCI stops. All targets use <span id="tciChangeUnit"></span>.
+              </p>
+              <table id="tciTargetChanges" class="table table-sm">
+                <thead>
+                  <tr>
+                    <th>Time (min)</th>
+                    <th>New target</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+              <button
+                type="button"
+                id="addTciTargetChangeBtn"
+                class="btn btn-sm btn-outline-primary"
+              >
+                Add target change
+              </button>
+            </details>
+            <button
+              class="btn btn-sm btn-outline-primary"
+              type="button"
+              id="mainImportTciScheduleBtn"
+              data-import-tci-schedule
+              hidden
+            >
+              Convert TCI rates to editable schedule
             </button>
+            <div class="schedule-actions" id="mainScheduleControls" hidden>
+              <button type="button" class="btn btn-sm btn-primary" id="mainEditScheduleBtn">
+                Edit schedule
+              </button>
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-secondary"
+                id="mainConvertBasicBtn"
+              >
+                Copy basic dosing
+              </button>
+            </div>
+          </section>
+          <details class="regimen-more" id="regimenMore">
+            <summary>Summary, settings &amp; export</summary>
+            <div class="regimen-grid">
+              <div class="regimen-item regimen-item--identity">
+                <span class="regimen-item__label">Drug</span
+                ><strong id="summaryDrug">Propofol</strong>
+              </div>
+              <div class="regimen-item regimen-item--identity">
+                <span class="regimen-item__label">Patient weight</span
+                ><strong id="summaryWeight">70 kg</strong>
+              </div>
+              <div class="regimen-item regimen-item--wide">
+                <span class="regimen-item__label">Dosing plan</span
+                ><strong id="summaryDose">—</strong>
+              </div>
+            </div>
+            <details class="regimen-model-details">
+              <summary>Model &amp; source details</summary>
+              <p>PK input: <strong id="summaryModel">Clearance &amp; volumes</strong></p>
+              <p id="summarySource">—</p>
+              <div id="modelProvenance" class="model-provenance"></div>
+              <a class="preset-source-link" href="anesthetic_drug_pk_parameters.csv"
+                >View preset parameter table</a
+              >
+              <p class="simulation-help">
+                Educational PK simulation only. Verify clinical decisions against current guidance
+                and patient-specific factors.
+              </p>
+            </details>
+            <div class="regimen-actions">
+              <button class="btn btn-sm btn-outline-danger" type="button" id="mainResetBtn">
+                Reset
+              </button>
+              <button class="btn btn-sm btn-outline-secondary" type="button" id="exportPdfBtn">
+                Export PDF
+              </button>
+              <button class="btn btn-sm btn-outline-primary" type="button" id="saveRegimenBtn">
+                Save regimen
+              </button>
+              <button class="btn btn-sm btn-outline-primary" type="button" id="exportResultsCsvBtn">
+                Export results CSV
+              </button>
+              <button class="btn btn-sm btn-outline-primary" type="button" id="loadRegimenBtn">
+                Load regimen
+              </button>
+              <input type="file" id="regimenFileInput" accept=".json,application/json" hidden />
+              <button class="btn btn-sm btn-outline-primary" type="button" id="summaryParamsBtn">
+                Advanced settings
+              </button>
+            </div>
+            <p id="regimenFileStatus" class="small" role="status"></p>
+            <div class="draft-tools">
+              <label
+                ><input type="checkbox" id="draftRecoveryEnabled" checked /> Recover my last valid
+                regimen on this browser</label
+              >
+              <button type="button" id="forgetDraftBtn" class="btn btn-sm btn-outline-secondary">
+                Forget saved draft
+              </button>
+              <p id="draftStatus" class="small" role="status"></p>
+            </div>
           </details>
-          <button
-            class="btn btn-sm btn-outline-primary"
-            type="button"
-            id="mainImportTciScheduleBtn"
-            data-import-tci-schedule
-            hidden
-          >
-            Convert TCI rates to editable schedule
-          </button>
-          <div class="schedule-actions" id="mainScheduleControls" hidden>
-            <button type="button" class="btn btn-sm btn-primary" id="mainEditScheduleBtn">
-              Edit schedule
-            </button>
-            <button type="button" class="btn btn-sm btn-outline-secondary" id="mainConvertBasicBtn">
-              Copy basic dosing
-            </button>
-          </div>
         </section>
-        <details class="regimen-more" id="regimenMore">
-          <summary>Summary, settings &amp; export</summary>
-          <div class="regimen-grid">
-            <div class="regimen-item regimen-item--identity">
-              <span class="regimen-item__label">Drug</span
-              ><strong id="summaryDrug">Propofol</strong>
-            </div>
-            <div class="regimen-item regimen-item--identity">
-              <span class="regimen-item__label">Patient weight</span
-              ><strong id="summaryWeight">70 kg</strong>
-            </div>
-            <div class="regimen-item regimen-item--wide">
-              <span class="regimen-item__label">Dosing plan</span
-              ><strong id="summaryDose">—</strong>
-            </div>
-          </div>
-          <details class="regimen-model-details">
-            <summary>Model &amp; source details</summary>
-            <p>PK input: <strong id="summaryModel">Clearance &amp; volumes</strong></p>
-            <p id="summarySource">—</p>
-            <div id="modelProvenance" class="model-provenance"></div>
-            <a class="preset-source-link" href="anesthetic_drug_pk_parameters.csv"
-              >View preset parameter table</a
-            >
-            <p class="simulation-help">
-              Educational PK simulation only. Verify clinical decisions against current guidance and
-              patient-specific factors.
-            </p>
-          </details>
-          <div class="regimen-actions">
-            <button class="btn btn-sm btn-outline-danger" type="button" id="mainResetBtn">
-              Reset
-            </button>
-            <button class="btn btn-sm btn-outline-secondary" type="button" id="exportPdfBtn">
-              Export PDF
-            </button>
-            <button class="btn btn-sm btn-outline-primary" type="button" id="saveRegimenBtn">
-              Save regimen
-            </button>
-            <button class="btn btn-sm btn-outline-primary" type="button" id="exportResultsCsvBtn">
-              Export results CSV
-            </button>
-            <button class="btn btn-sm btn-outline-primary" type="button" id="loadRegimenBtn">
-              Load regimen
-            </button>
-            <input type="file" id="regimenFileInput" accept=".json,application/json" hidden />
-            <button class="btn btn-sm btn-outline-primary" type="button" id="summaryParamsBtn">
-              Advanced settings
-            </button>
-          </div>
-          <p id="regimenFileStatus" class="small" role="status"></p>
-          <div class="draft-tools">
-            <label
-              ><input type="checkbox" id="draftRecoveryEnabled" checked /> Recover my last valid
-              regimen on this browser</label
-            >
-            <button type="button" id="forgetDraftBtn" class="btn btn-sm btn-outline-secondary">
-              Forget saved draft
-            </button>
-            <p id="draftStatus" class="small" role="status"></p>
-          </div>
-        </details>
-      </section>
 
-      <div class="simulation-status" id="simulationStatus" role="status" aria-live="polite">
-        <span id="simulationStatusText">Simulation is up to date.</span>
+        <div class="simulation-status" id="simulationStatus" role="status" aria-live="polite">
+          <span id="simulationStatusText">Simulation is up to date.</span>
+        </div>
       </div>
-
-      <section class="content-section content-section--plot">
+      <section class="content-section content-section--plot sim-results">
         <div class="content-header">
           <div>
             <p class="eyebrow">Three-compartment model</p>
@@ -1163,10 +1176,10 @@
                 <span>Time to peak Ce</span><strong id="keyTmaxCe">0</strong><small>min</small>
               </div>
             </div>
-            <div id="myDiv1" class="plot plot--primary"></div>
+            <div id="myDiv1" class="plot plot--primary sim-chart"></div>
             <div
               id="therapeuticRangeKey"
-              class="range-key"
+              class="range-key sim-key"
               aria-label="Illustrative ranges with unverified sources"
               hidden
             ></div>
@@ -1607,5 +1620,6 @@
     <script src="../assets/js/threecompartmentmodel_draft.js"></script>
     <script src="../assets/js/threecompartmentmodel_history.js"></script>
     <script src="../assets/js/threecompartmentmodel.js"></script>
+    <script src="../assets/js/simulator_layout.js"></script>
   </body>
 </html>

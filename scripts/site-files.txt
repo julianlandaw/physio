@@ -54,6 +54,7 @@ assets/js/math.js
 assets/js/math.js.LICENSE.txt
 assets/js/mathjs.LICENSE.txt
 assets/js/navigation.js
+assets/js/simulator_layout.js
 assets/js/plotly.js
 assets/js/plotly.js.LICENSE.txt
 assets/js/theme.js

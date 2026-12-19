@@ -104,7 +104,7 @@ function drawVentilation() {
   svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
   svg.replaceChildren();
   const pad = { l: 49, r: 12, t: 20, b: 32 },
-    gap = 32,
+    gap = height < 500 ? 23 : 32,
     panelHeight = (height - pad.t - pad.b - 3 * gap) / 4;
   const x = (time) => pad.l + ((time - start) / (end - start)) * (width - pad.l - pad.r);
   const panels = [
@@ -151,7 +151,7 @@ function drawVentilation() {
           );
       }
     }
-    for (let g = 0; g <= 4; g++) {
+    for (let g = 0; g <= 4; g += panelHeight < 65 ? 2 : 1) {
       const value = min + ((max - min) * g) / 4,
         yy = y(value);
       svg.append(
@@ -192,7 +192,7 @@ function drawVentilation() {
           'text',
           {
             x: width - pad.r - 3,
-            y: Math.max(top + 10, y(ventSettings.PEEP) - 4),
+            y: width >= 320 ? top - 7 : Math.max(top + 10, y(ventSettings.PEEP) - 4),
             fill: 'var(--text)',
             'font-size': 9,
             'text-anchor': 'end',
@@ -292,7 +292,7 @@ function drawVentilation() {
           'text',
           {
             x: width - pad.r - 3,
-            y: top + 12,
+            y: width >= 475 ? top - 7 : top + 12,
             fill: ventColors.co2,
             'font-size': 10,
             'text-anchor': 'end',

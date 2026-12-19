@@ -824,3 +824,90 @@ body .loop-plot text {
     display: none;
   }
 }
+
+@media screen {
+  .split-view .controls-column {
+    padding-inline-end: 5px;
+  }
+  .split-view .sim-chart {
+    --plot-min: 320px;
+    --plot-max: 740px;
+  }
+  .split-view .sim-heading {
+    margin: 0 0 12px;
+  }
+  .split-view .page-heading h1 {
+    font-size: clamp(30px, 3vw, 40px);
+  }
+  .split-view .app {
+    padding-top: 0;
+  }
+  .split-view #breathGuide {
+    margin-bottom: 12px;
+    padding-block: 8px;
+  }
+  .split-view .plot-card {
+    padding: 12px;
+  }
+  .split-view .plot-card > .chart-toolbar {
+    padding-bottom: 6px;
+    margin-bottom: 6px;
+  }
+}
+@media screen and (max-height: 850px) {
+  .split-view .subtitle {
+    margin-top: 0;
+    font-size: 14px;
+  }
+  .split-view #metrics .metric {
+    padding: 6px 10px;
+  }
+  .split-view #metrics .num {
+    font-size: 20px;
+  }
+  .split-view .plot-card {
+    padding: 8px 12px;
+    margin-top: 8px;
+  }
+  .split-view .breath-caption {
+    margin-bottom: 4px;
+  }
+}
+
+@media screen and (max-height: 790px), screen and (max-width: 950px) {
+  .split-view .results-column {
+    display: flex;
+    flex-direction: column;
+  }
+  .split-view .plot-card {
+    margin-top: 0;
+  }
+  .split-view .breath-caption,
+  .split-view #metrics {
+    order: 1;
+  }
+  .split-view .breath-caption {
+    margin-top: 12px;
+  }
+  .split-view .results-column > details {
+    order: 2;
+  }
+}
+@media screen and (max-height: 670px) {
+  .split-view .plot-card > .chart-toolbar {
+    padding-bottom: 3px;
+    margin-bottom: 3px;
+  }
+  .split-view .chart-options {
+    margin-bottom: 3px;
+  }
+  .split-view .sim-chart {
+    --plot-min: 300px;
+  }
+}
+@media screen and (max-width: 700px) {
+  .plot {
+    height: clamp(380px, calc(100dvh - 96px), 720px);
+    scroll-margin-top: 10px;
+  }
+}

@@ -185,18 +185,17 @@ function renderTherapeuticRangeKey() {
   });
 }
 
-function legendOutsideBottom(
-  layout,
-  { y = -0.22, bottom = 90, fontSize = 11, itemWidth = 30 } = {},
-) {
+function legendOutsideBottom(layout, { bottom = 90, fontSize = 11, itemWidth = 30 } = {}) {
+  // Keep the Plotly toolbar clear of the title in a narrow chart column.
+  layout.title = { ...layout.title, x: 0.02, xanchor: 'left' };
   layout.legend = {
     ...(layout.legend || {}),
     orientation: 'h',
     x: 0.5,
     xanchor: 'center',
-    y,
-    yanchor: 'top',
-    yref: 'paper',
+    y: 0,
+    yanchor: 'bottom',
+    yref: 'container',
     bgcolor: 'rgba(0,0,0,0)',
     borderwidth: 0,
     font: { size: fontSize },

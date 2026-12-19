@@ -161,3 +161,41 @@ input[type='radio'] {
   width: 39px;
   padding: 0;
 }
+
+/* Only the controls need their own scroll area. The document still scrolls
+   normally through the graph, inspection tools, and additional results. */
+@media screen {
+  .split-view .sim-controls {
+    position: sticky;
+    top: calc(var(--appbar-h, 0px) + 12px);
+    align-self: start;
+    max-height: max(240px, calc(100dvh - var(--panel-start) - 14px));
+    min-width: 0;
+  }
+  .split-view .sim-scroll {
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: var(--text) transparent;
+    scroll-padding-block: 12px;
+  }
+  .split-view .sim-chart {
+    height: clamp(
+      var(--plot-min, 300px),
+      calc(100dvh - var(--chart-start) - 26px),
+      var(--plot-max, 580px)
+    );
+  }
+}
+@media screen and (max-height: 850px) {
+  .split-view .sim-nav {
+    padding-block: 8px;
+  }
+  .split-view .sim-heading {
+    margin-block: 5px 14px;
+  }
+  .split-view .sim-heading h1 {
+    font-size: clamp(30px, 3vw, 40px);
+  }
+}

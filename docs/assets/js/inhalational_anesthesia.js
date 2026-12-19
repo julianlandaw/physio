@@ -252,9 +252,14 @@
       if (
         target.data &&
         contentRect.width > 0 &&
-        Math.abs(target._fullLayout.width - contentRect.width) > 1
+        contentRect.height > 0 &&
+        (Math.abs(target._fullLayout.width - contentRect.width) > 1 ||
+          Math.abs(target._fullLayout.height - contentRect.height) > 1)
       )
-        Plotly.relayout(target, { width: Math.floor(contentRect.width) });
+        Plotly.relayout(target, {
+          width: Math.floor(contentRect.width),
+          height: Math.floor(contentRect.height),
+        });
     }
   });
   document.querySelectorAll('.plot').forEach((el) => resize.observe(el));

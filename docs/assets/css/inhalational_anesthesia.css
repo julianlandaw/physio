@@ -289,3 +289,33 @@ footer {
     margin-top: 8px;
   }
 }
+
+@media screen {
+  .split-view .controls {
+    align-content: start;
+    padding-inline-end: 5px;
+  }
+  .split-view .sim-chart {
+    --plot-min: 295px;
+    --plot-max: 520px;
+  }
+}
+@media screen and (max-height: 850px) {
+  .split-view .inspector,
+  .split-view .chart-panel {
+    padding: 12px 16px;
+  }
+  .split-view .workspace > * {
+    margin-bottom: 12px;
+  }
+}
+
+@media screen and (max-height: 710px) {
+  .split-view .workspace:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+  }
+  .split-view .workspace > .chart-panel {
+    order: -1;
+  }
+}

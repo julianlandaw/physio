@@ -2029,10 +2029,12 @@ function wireInputs() {
   initDraftRecovery();
   initRegimenHistory();
 
-  window.addEventListener('resize', () => {
-    ['myDiv1', 'myDiv2', 'myDiv3', 'tciRatePlot'].forEach((id) => {
-      const el = document.getElementById(id);
-      if (el && window.Plotly) Plotly.Plots.resize(el);
-    });
+  const resizePlots = new ResizeObserver((entries) => {
+    for (const { target, contentRect } of entries) {
+      if (target.data && contentRect.width && contentRect.height) Plotly.Plots.resize(target);
+    }
   });
+  ['myDiv1', 'myDiv2', 'myDiv3', 'tciRatePlot'].forEach((id) =>
+    resizePlots.observe(document.getElementById(id)),
+  );
 })();

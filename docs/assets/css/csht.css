@@ -189,6 +189,8 @@ button.primary:hover {
 }
 .surface {
   position: relative;
+  /* Keep the marker inside the canvas while a resize is being drawn. */
+  overflow: clip;
   margin-top: 12px;
 }
 .surface i {
@@ -316,4 +318,35 @@ th {
   height: 9px;
   border-radius: 50%;
   box-shadow: 0 0 0 1px var(--ink);
+}
+
+@media screen {
+  .split-view .controls {
+    align-content: start;
+  }
+  .split-view .sim-chart {
+    --plot-min: 195px;
+    --plot-max: 430px;
+  }
+}
+@media screen and (max-height: 850px) {
+  .split-view .card {
+    padding: 14px 16px;
+  }
+  .split-view .controls {
+    gap: 9px;
+  }
+}
+
+@media screen and (max-height: 690px) {
+  .split-view .plot {
+    display: flex;
+    flex-direction: column;
+  }
+  .split-view .plot p {
+    order: 1;
+  }
+  .split-view .surface {
+    margin-top: 6px;
+  }
 }

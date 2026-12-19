@@ -53,14 +53,18 @@
         </svg>
       </button>
     </nav>
-    <header>
+    <header class="sim-heading">
       <h1>Context-sensitive half&#8209;time</h1>
       <p>
         After a constant infusion stops, how long does plasma concentration take to fall by half?
       </p>
     </header>
     <main>
-      <section class="card controls">
+      <section
+        class="card controls sim-controls sim-scroll"
+        aria-label="Infusion settings"
+        tabindex="0"
+      >
         <h2>Infusion settings</h2>
         <div class="grid">
           <div class="full">
@@ -162,7 +166,7 @@
           <a href="parameter_audit.csv">Parameter audit (CSV)</a>
         </p>
       </section>
-      <section class="plots" id="results">
+      <section class="plots sim-results" id="results">
         <div class="card inspector">
           <div class="reading">
             <label for="inspectDuration"
@@ -194,6 +198,7 @@
           <div class="surface">
             <canvas
               id="curves"
+              class="sim-chart"
               aria-label="Minutes to each loss percentage by infusion duration"
             ></canvas
             ><i hidden></i>
@@ -223,5 +228,6 @@
     <script src="../assets/js/csht_engine.js"></script>
     <script src="../assets/js/drug_registry.js"></script>
     <script src="../assets/js/csht.js"></script>
+    <script src="../assets/js/simulator_layout.js"></script>
   </body>
 </html>

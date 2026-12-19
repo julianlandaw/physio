@@ -53,7 +53,7 @@
         </svg>
       </button>
     </nav>
-    <header class="app-header">
+    <header class="app-header sim-heading">
       <div>
         <h1>Inhalational anesthesia</h1>
         <p>What happens to the gas in the lungs and tissues after the vaporizer turns off?</p>
@@ -61,7 +61,7 @@
       <button class="button" id="resetBtn" type="button">Reset example</button>
     </header>
     <main class="layout">
-      <aside class="controls" aria-label="Simulation controls">
+      <aside class="controls sim-controls sim-scroll" tabindex="0" aria-label="Simulation controls">
         <strong id="inputError" role="alert"></strong>
         <section class="panel">
           <h2>Agent and delivery</h2>
@@ -183,7 +183,7 @@
         <p id="savedDescription" role="status"></p>
         <p class="notice">For education only. Use fictional inputs.</p>
       </aside>
-      <section class="workspace" id="results">
+      <section class="workspace sim-results" id="results">
         <section class="panel inspector">
           <div class="time-heading">
             <button type="button" class="button" id="jumpOff">Go to shutoff</button
@@ -202,7 +202,7 @@
             </div>
             <p>The vertical line marks inspection time. The dotted line marks vaporizer shutoff.</p>
           </div>
-          <div id="fractionPlot" class="plot"></div>
+          <div id="fractionPlot" class="plot sim-chart"></div>
         </section>
         <section class="chart-grid">
           <section class="chart-panel">
@@ -258,5 +258,6 @@
     <script src="../assets/js/math.js"></script>
     <script src="../assets/js/inhalational_engine.js"></script>
     <script src="../assets/js/inhalational_anesthesia.js"></script>
+    <script src="../assets/js/simulator_layout.js"></script>
   </body>
 </html>

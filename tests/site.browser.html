@@ -16,6 +16,7 @@
       const checks = [];
       function check(name, passed) {
         checks.push(`${passed ? 'PASS' : 'FAIL'} ${name}`);
+        document.getElementById('results').textContent = checks.join('\n');
         if (!passed) throw Error(name);
       }
       const frame = document.getElementById('app');
@@ -25,6 +26,56 @@
           frame.onload = () => resolve(frame.contentWindow);
           frame.src = '../docs/' + path;
         });
+      }
+      async function checkSimulatorLayout(app) {
+        const d = app.document,
+          controls = d.querySelector('.sim-scroll'),
+          chart = d.querySelector('.sim-chart'),
+          key = d.querySelector('.sim-key');
+        const name = chart.id;
+        await d.fonts.ready;
+        check(
+          `${name} uses normal single-column scrolling on mobile`,
+          app.getComputedStyle(controls).overflowY === 'visible' &&
+            d.documentElement.scrollWidth <= app.innerWidth,
+        );
+        // Chromium's virtual clock can advance before an iframe's resize event.
+        frame.style.width = '1280px';
+        frame.style.height = '720px';
+        app.dispatchEvent(new app.Event('resize'));
+        await pause(400);
+        for (const detail of controls.querySelectorAll('details')) detail.open = true;
+        await pause(200);
+        const rect = chart.getBoundingClientRect();
+        check(
+          `${name} fits with its legend on a laptop`,
+          rect.height >= 190 &&
+            rect.top >= 0 &&
+            rect.bottom <= app.innerHeight &&
+            (!key || key.getBoundingClientRect().bottom <= app.innerHeight),
+        );
+        controls.scrollTop = controls.scrollHeight;
+        await pause(100);
+        check(
+          `${name} stays in place through the last settings`,
+          controls.scrollTop > 0 &&
+            app.getComputedStyle(controls).overscrollBehaviorY === 'contain' &&
+            controls.getBoundingClientRect().bottom <= app.innerHeight &&
+            Math.abs(chart.getBoundingClientRect().top - rect.top) < 1 &&
+            app.scrollY === 0,
+        );
+        const end = controls.scrollTop;
+        app.scrollBy(0, 150);
+        await pause(100);
+        check(
+          `${name} can scroll to further results independently`,
+          app.scrollY > 0 &&
+            controls.scrollTop === end &&
+            Math.abs(chart.getBoundingClientRect().height - rect.height) < 1,
+        );
+        app.scrollTo(0, 0);
+        frame.style.width = '390px';
+        frame.style.height = '844px';
       }
       (async () => {
         try {
@@ -176,24 +227,22 @@
           );
           d.getElementById('resetBtn').click();
           frame.style.width = '320px';
-          await new Promise((resolve) =>
-            app.requestAnimationFrame(() => app.requestAnimationFrame(resolve)),
-          );
-          await pause(450);
+          const plots = [...d.querySelectorAll('.plot')];
+          const plotsFit = () =>
+            app.innerWidth === 320 &&
+            d.documentElement.scrollWidth <= app.innerWidth &&
+            plots.every((el) => el._fullLayout.width <= el.clientWidth + 1);
+          // Wait for Plotly to finish resizing, even if the headless browser
+          // advances its clock without delivering two consecutive frames.
+          for (let tries = 0; tries < 150 && !plotsFit(); tries++) await pause(20);
           check(
             'Inhalational plots fit at 320 px after resize ' +
               [
                 d.documentElement.scrollWidth,
                 app.innerWidth,
-                ...[...d.querySelectorAll('.plot')].map((el) => [
-                  el._fullLayout.width,
-                  el.clientWidth,
-                ]),
+                ...plots.map((el) => [el._fullLayout.width, el.clientWidth]),
               ],
-            d.documentElement.scrollWidth <= app.innerWidth &&
-              [...d.querySelectorAll('.plot')].every(
-                (el) => el._fullLayout.width <= el.clientWidth + 1,
-              ),
+            plotsFit(),
           );
           const slider = d.getElementById('sample');
           slider.value = '1300';
@@ -215,6 +264,26 @@
             'Missing inputs hide stale washout',
             d.querySelector('.workspace').hidden && d.getElementById('inputError').textContent,
           );
+          frame.style.width = '390px';
+          const pk = await openPage('Pharmacology/threecompartmentmodel.html');
+          pk.document.querySelector('.jump-chart').click();
+          await pause(150);
+          const chartRect = pk.document.getElementById('myDiv1').getBoundingClientRect();
+          check(
+            'Mobile Chart shortcut clears the sticky bar and shows the graph',
+            chartRect.top >=
+              pk.document.getElementById('appHeader').getBoundingClientRect().bottom &&
+              chartRect.bottom <= pk.innerHeight,
+          );
+          pk.scrollTo(0, 0);
+          await checkSimulatorLayout(pk);
+          for (const page of [
+            'Pharmacology/csht_three_compartment_web_simulator.html',
+            'Pharmacology/inhalational_anesthesia.html',
+            'Respiratory/ventilator_simulator.html',
+          ]) {
+            await checkSimulatorLayout(await openPage(page));
+          }
           document.body.dataset.result = 'passed';
         } catch (error) {
           checks.push(`FAIL ${error.message}`);
