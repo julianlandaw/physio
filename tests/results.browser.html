@@ -478,7 +478,8 @@
           check(
             'inspector fits a mobile viewport',
             d.documentElement.scrollWidth <= app.innerWidth &&
-              input('simulationInspector').getBoundingClientRect().width < app.innerWidth,
+              input('simulationInspector').getBoundingClientRect().width < app.innerWidth &&
+              !input('simulationInspector').open,
           );
 
           app.reset();

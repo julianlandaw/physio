@@ -9,14 +9,54 @@ function chartConfig() {
   return { responsive: true, displaylogo: false, displayModeBar: window.innerWidth > 690 };
 }
 
+let activeChartWindow = 'full';
+
+function updateChartWindowButtons() {
+  document.querySelectorAll('[data-chart-window]').forEach((button) => {
+    const active = button.dataset.chartWindow === activeChartWindow;
+    button.setAttribute('aria-pressed', String(active));
+    button.classList.toggle('active', active);
+  });
+}
+
+function syncChartWindowButtonsFromPlot() {
+  const plot = document.getElementById('myDiv1');
+  const axis = plot?._fullLayout?.xaxis;
+  const range = axis?.range;
+  if (!range) return;
+  const end = parseFloatSafe(document.getElementById('tfinal')?.value, 240);
+  if (axis.autorange) {
+    activeChartWindow = 'full';
+  } else {
+    const match = [
+      ['10', Math.min(end, 10)],
+      ['60', Math.min(end, 60)],
+      ['full', end],
+    ].find(([, target]) => Math.abs(range[0]) < 1e-6 && Math.abs(range[1] - target) < 1e-6);
+    activeChartWindow = match ? match[0] : null;
+  }
+  updateChartWindowButtons();
+}
+
 function renderPlot(id, traces, layout) {
+  const target = document.getElementById(id);
   const themed = themedPlotLayout(layout);
   themed.uirevision = `${currentDrug}:${chartRevision}`;
   themed.yaxis.uirevision = `${chartRevision}:${isLogScale}`;
-  return Plotly.react(id, traces, themed, chartConfig());
+  const rendered = Plotly.react(target || id, traces, themed, chartConfig());
+  if (id === 'myDiv1' && target) {
+    if (!target.chartWindowListener && typeof target.on === 'function') {
+      target.chartWindowListener = () => syncChartWindowButtonsFromPlot();
+      target.on('plotly_relayout', target.chartWindowListener);
+    }
+    updateChartWindowButtons();
+  }
+  return rendered;
 }
 
 function setChartWindow(windowMinutes) {
+  activeChartWindow = String(windowMinutes);
+  updateChartWindowButtons();
   const end = parseFloatSafe(tfinalnum.value, 240);
   const range = [0, windowMinutes === 'full' ? end : Math.min(end, Number(windowMinutes))];
   ['myDiv1', 'myDiv2', 'myDiv3', 'tciRatePlot'].forEach((id) => {

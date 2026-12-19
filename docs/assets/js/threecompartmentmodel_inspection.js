@@ -45,6 +45,7 @@ function updateSimulationInspection() {
   const { state, result } = latestSimulationContext;
   const { simulation, input } = result;
   inspectionTime = clamp(inspectionTime, 0, simulation.ts.at(-1));
+  updateTimelineInspectionCursor();
   const sample = sampleSimulation(simulation, input, inspectionTime);
   const concUnit = UNITS[state.units.conc],
     infusionUnit = INFUSIONUNITS[state.units.infusion];
@@ -63,6 +64,9 @@ function updateSimulationInspection() {
   slider.setAttribute('aria-valuetext', `${formatInspectionTime(inspectionTime)} min`);
   set('inspectionCp', concentration(sample.cp));
   set('inspectionCe', sample.ce == null ? 'Not modeled' : concentration(sample.ce));
+  const tciActive = Boolean(state.tci.enabled);
+  document.getElementById('inspectionTargetRow').hidden = !tciActive;
+  document.getElementById('inspectionDifferenceRow').hidden = !tciActive;
   set(
     'inspectionTarget',
     sample.targetBase == null

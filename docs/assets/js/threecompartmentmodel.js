@@ -871,25 +871,42 @@ function updateRegimenOverview({ params, schedule, tci, state }) {
         : getTimelineEventDetails(segment, schedule);
     marker.title =
       tci.enabled || segment.summary ? eventDetails : `${eventDetails}. Click to edit.`;
-    if (!tci.enabled && !segment.summary) {
-      marker.setAttribute('role', 'button');
-      marker.setAttribute('tabindex', '0');
-      marker.setAttribute('aria-label', `Edit ${eventDetails}`);
-    }
-    const label = document.createElement('span');
-    label.className = 'dose-timeline__segment-label';
-    label.textContent = segment.summary
+    const labelText = segment.summary
       ? segment.label
       : tci.enabled
         ? `TCI 0–${formatInputValue(end)} min`
         : segment.type === 'bolus'
           ? `B ${formatInputValue(start)}m`
           : `Infusion ${formatInputValue(start)}–${formatInputValue(end)} min`;
+    if (!tci.enabled && !segment.summary) {
+      marker.setAttribute('role', 'button');
+      marker.setAttribute('tabindex', '0');
+      marker.setAttribute('aria-label', `${labelText}: edit ${eventDetails}`);
+    }
+    const label = document.createElement('span');
+    label.className = 'dose-timeline__segment-label';
+    label.textContent = labelText;
     marker.appendChild(label);
     lanes[segment.type].appendChild(marker);
   });
 
   track.dataset.tciMode = String(tci.enabled);
+  ['timelineAddBolusBtn', 'timelineAddInfusionBtn'].forEach((id) => {
+    const button = document.getElementById(id);
+    if (button) button.disabled = tci.enabled;
+  });
+  const cursor = document.createElement('span');
+  cursor.id = 'doseTimelineCursor';
+  cursor.className = 'dose-timeline__cursor';
+  cursor.setAttribute('aria-hidden', 'true');
+  track.appendChild(cursor);
+  const scale = document.getElementById('doseTimelineScale');
+  if (scale?.children.length === 3) {
+    scale.children[0].textContent = '0 min';
+    scale.children[1].textContent = `${formatInputValue(params.tfinal / 2)} min`;
+    scale.children[2].textContent = `${formatInputValue(params.tfinal)} min`;
+  }
+  updateTimelineInspectionCursor();
   renderTimelineEventEditor(tci.enabled ? { enabled: false } : schedule);
   updateMainDoseEditor(tci.enabled ? { enabled: true, boluses: [], infusions: [] } : schedule);
   updatePdfReportSummary(latestSimulationContext);
@@ -1743,6 +1760,8 @@ function applyDrugById(id, { clearDosing = true } = {}) {
 // ============================
 function reset() {
   chartRevision++;
+  activeChartWindow = 'full';
+  updateChartWindowButtons();
   selectedTimelineEvent = null;
   clearDosingForDrugSwitch();
   if (weightnum) weightnum.value = 70;
@@ -1994,6 +2013,13 @@ function wireInputs() {
   };
   setSummaryVisibility();
   desktopWorkspace.addEventListener('change', setSummaryVisibility);
+  const mobileInspector = window.matchMedia('(max-width: 690px)');
+  const setInspectorDefault = () => {
+    const inspector = document.getElementById('simulationInspector');
+    if (inspector) inspector.open = !mobileInspector.matches;
+  };
+  setInspectorDefault();
+  mobileInspector.addEventListener('change', setInspectorDefault);
   window.matchMedia('(max-width: 690px)').addEventListener('change', () => dfsolve());
   initDrawer();
   populateDrugPicker();

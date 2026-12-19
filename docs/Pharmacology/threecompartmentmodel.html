@@ -106,7 +106,7 @@
     <div class="drawer-backdrop" id="drawerBackdrop" tabindex="-1" aria-hidden="true"></div>
 
     <!-- Right parameters drawer -->
-    <aside
+    <div
       class="drawer"
       id="paramsDrawer"
       role="dialog"
@@ -798,14 +798,14 @@
 
         <div class="d-flex gap-2">
           <button class="btn btn-sm btn-outline-danger" type="button" id="resetBtn">
-            Load example
+            Reset example
           </button>
           <button class="btn btn-sm btn-outline-secondary" type="button" id="oneCompBtn">
             One Compartment
           </button>
         </div>
       </div>
-    </aside>
+    </div>
 
     <!-- Main content -->
     <main class="app-content" id="appContent" role="main">
@@ -819,6 +819,329 @@
           prescription, pump program, or substitute for clinical judgment.
         </p>
       </header>
+      <section class="content-section content-section--plot sim-results">
+        <div class="content-header">
+          <div>
+            <p class="eyebrow">Three-compartment model</p>
+            <h2 class="h4 m-0">Concentration over time</h2>
+          </div>
+          <div class="text-muted small" id="primaryPlotCaption">
+            Cp tracks plasma concentration and Ce tracks the effect site.
+          </div>
+        </div>
+
+        <div class="card shadow-sm primary-plot-card">
+          <div class="card-body">
+            <details class="guide">
+              <summary>Try it · Which curve peaks first?</summary>
+              <p>
+                With a bolus and an effect-site model, choose First 10 min. Compare the solid plasma
+                curve with the dotted effect-site curve. Save this regimen, change the loading
+                duration and compare the peaks. Manage saved strategies in Parameters.
+              </p>
+              <div>
+                <button class="btn btn-sm btn-outline-primary" type="button" id="saveComparison">
+                  Save and compare
+                </button>
+                <button class="btn btn-sm btn-outline-secondary" type="button" id="hideComparison">
+                  Hide comparisons
+                </button>
+              </div>
+            </details>
+            <div class="chart-toolbar" id="chartToolbar">
+              <div class="chart-window-buttons" role="group" aria-label="Chart time window">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  data-chart-window="10"
+                  aria-pressed="false"
+                >
+                  First 10 min
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  data-chart-window="60"
+                  aria-pressed="false"
+                >
+                  First hour
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  data-chart-window="full"
+                  aria-pressed="true"
+                >
+                  Full simulation
+                </button>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-secondary" id="downloadChartBtn">
+                Save chart PNG
+              </button>
+            </div>
+            <div class="result-grid peaks" aria-label="Current regimen peaks" aria-live="polite">
+              <div class="result-card">
+                <span>Peak plasma</span><strong id="keyPeakCp">0</strong
+                ><small id="keyPeakCpUnit">mg/mL</small>
+              </div>
+              <div class="result-card">
+                <span>Peak effect site</span><strong id="keyPeakCe">0</strong
+                ><small id="keyPeakCeUnit">mg/mL</small>
+              </div>
+              <div class="result-card">
+                <span>Time to peak Ce</span><strong id="keyTmaxCe">0</strong><small>min</small>
+              </div>
+            </div>
+            <div id="myDiv1" class="plot plot--primary sim-chart"></div>
+            <div
+              id="therapeuticRangeKey"
+              class="range-key sim-key"
+              aria-label="Illustrative ranges with unverified sources"
+              hidden
+            ></div>
+            <details id="simulationInspector" class="simulation-inspector" open>
+              <summary>Inspect a time point</summary>
+              <p id="inspectorNotice" class="small"></p>
+              <div class="inspector-time-controls">
+                <label for="inspectionTime"
+                  >Time (min)<input
+                    id="inspectionTime"
+                    class="form-control form-control-sm"
+                    type="number"
+                    min="0"
+                    step="any"
+                    value="0"
+                /></label>
+                <label for="inspectionSlider" class="sr-only">Inspection time in minutes</label>
+                <input id="inspectionSlider" type="range" min="0" step="any" value="0" />
+              </div>
+              <dl class="inspector-values" aria-label="Predicted values at selected time">
+                <div>
+                  <dt>Plasma (Cp)</dt>
+                  <dd id="inspectionCp">—</dd>
+                </div>
+                <div>
+                  <dt>Effect site (Ce)</dt>
+                  <dd id="inspectionCe">—</dd>
+                </div>
+                <div id="inspectionTargetRow" class="inspector-tci-row" hidden>
+                  <dt>Active TCI target</dt>
+                  <dd id="inspectionTarget">—</dd>
+                </div>
+                <div id="inspectionDifferenceRow" class="inspector-tci-row" hidden>
+                  <dt>Difference from target</dt>
+                  <dd id="inspectionDifference">—</dd>
+                </div>
+                <div>
+                  <dt>Current delivery rate</dt>
+                  <dd id="inspectionRate">—</dd>
+                </div>
+                <div>
+                  <dt>Cumulative dose delivered</dt>
+                  <dd id="inspectionDose">—</dd>
+                </div>
+              </dl>
+              <p class="small inspector-note">
+                Current delivery rate includes active loading doses or scheduled infusions, so it
+                can differ from the maintenance-rate entry. Cumulative dose counts drug delivered
+                after time 0.
+              </p>
+              <p id="inspectionStatus" class="inspection-status" role="status"></p>
+            </details>
+            <div class="tci-rate-panel" id="tciRatePanel" hidden>
+              <div class="tci-rate-panel__heading">
+                <span id="deliveryRateHeading">Educational TCI calculated infusion rate</span>
+                <span id="tciRateUnit">mg/kg/min</span>
+              </div>
+              <div id="tciRatePlot" class="plot plot--tci-rate"></div>
+              <p id="tciDeliverySummary" class="small" hidden></p>
+            </div>
+            <section
+              class="tci-replay-comparison"
+              id="tciReplayComparison"
+              aria-label="Original TCI comparison"
+              hidden
+            >
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <strong>Against original TCI (model replay)</strong>
+                <button
+                  class="btn btn-sm btn-outline-secondary"
+                  type="button"
+                  id="undoTciImportBtn"
+                >
+                  Undo import—restore TCI
+                </button>
+              </div>
+              <p class="small mb-1" id="tciSourceDescription"></p>
+              <p class="small mb-1" id="tciReplayMetrics"></p>
+              <p class="small mb-1" id="tciReplayWarning"></p>
+              <label class="small"
+                ><input type="checkbox" id="showTciReference" checked /> Show original TCI Cp/Ce on
+                the plot</label
+              >
+              <p class="small text-muted mb-0">
+                This compares predictions within the selected model; it does not validate
+                concentrations in a patient or define a pump program.
+              </p>
+            </section>
+            <div class="dose-timeline" aria-live="polite">
+              <div class="dose-timeline__header">
+                <span
+                  >Dosing timeline
+                  <small class="dose-timeline__help"
+                    >Click a lane to add at that time · drag to add an infusion · Add buttons use
+                    the inspected time · click a dose to edit</small
+                  ></span
+                >
+                <div class="dose-timeline__meta">
+                  <span id="doseTimelineText">—</span>
+                  <div
+                    class="dose-timeline__actions"
+                    role="group"
+                    aria-label="Add timeline events at the inspected time"
+                  >
+                    <button
+                      class="btn btn-sm btn-outline-secondary"
+                      type="button"
+                      id="timelineAddBolusBtn"
+                    >
+                      Add bolus
+                    </button>
+                    <button
+                      class="btn btn-sm btn-outline-secondary"
+                      type="button"
+                      id="timelineAddInfusionBtn"
+                    >
+                      Add infusion
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div
+                class="dose-timeline__track"
+                id="doseTimelineTrack"
+                aria-label="Editable dosing timeline"
+              ></div>
+              <div class="dose-timeline__scale" id="doseTimelineScale" aria-hidden="true">
+                <span>0 min</span><span>—</span><span>—</span>
+              </div>
+              <section
+                class="timeline-event-editor"
+                id="timelineEventEditor"
+                aria-labelledby="timelineEventEditorHeading"
+                hidden
+              >
+                <div class="timeline-event-editor__heading">
+                  <div>
+                    <p class="eyebrow">Selected dose</p>
+                    <h3 id="timelineEventEditorHeading">Edit timeline event</h3>
+                  </div>
+                  <button
+                    class="btn btn-sm btn-outline-secondary"
+                    type="button"
+                    id="timelineEventDuplicateBtn"
+                  >
+                    Duplicate
+                  </button>
+                </div>
+                <div class="timeline-event-editor__fields" id="timelineEventEditorFields">
+                  <label id="timelineBolusTimeField" for="timelineEventTime"
+                    >Time (min)
+                    <input
+                      class="form-control form-control-sm"
+                      id="timelineEventTime"
+                      type="number"
+                      min="0"
+                      step="any"
+                      inputmode="decimal"
+                    />
+                  </label>
+                  <label id="timelineInfusionStartField" for="timelineEventStart"
+                    >Start (min)
+                    <input
+                      class="form-control form-control-sm"
+                      id="timelineEventStart"
+                      type="number"
+                      min="0"
+                      step="any"
+                      inputmode="decimal"
+                    />
+                  </label>
+                  <label id="timelineInfusionEndField" for="timelineEventEnd"
+                    >End (min)
+                    <input
+                      class="form-control form-control-sm"
+                      id="timelineEventEnd"
+                      type="number"
+                      min="0"
+                      step="any"
+                      inputmode="decimal"
+                    />
+                  </label>
+                  <label id="timelineBolusDoseField" for="timelineEventDose"
+                    >Dose <span id="timelineEventDoseUnit">mg/kg</span>
+                    <input
+                      class="form-control form-control-sm"
+                      id="timelineEventDose"
+                      type="number"
+                      min="0"
+                      step="any"
+                      inputmode="decimal"
+                    />
+                  </label>
+                  <label id="timelineBolusDurationField" for="timelineEventDuration"
+                    >Duration (min)
+                    <input
+                      class="form-control form-control-sm"
+                      id="timelineEventDuration"
+                      type="number"
+                      min="0"
+                      step="any"
+                      inputmode="decimal"
+                    />
+                  </label>
+                  <label id="timelineInfusionRateField" for="timelineEventRate"
+                    >Rate <span id="timelineEventRateUnit">mg/kg/min</span>
+                    <input
+                      class="form-control form-control-sm"
+                      id="timelineEventRate"
+                      type="number"
+                      min="0"
+                      step="any"
+                      inputmode="decimal"
+                    />
+                  </label>
+                </div>
+                <p id="timelineEventErrors" class="validation-summary" role="alert" hidden></p>
+                <div class="timeline-event-editor__actions">
+                  <button class="btn btn-sm btn-primary" type="button" id="timelineEventSaveBtn">
+                    Update dose
+                  </button>
+                  <button
+                    class="btn btn-sm btn-outline-danger"
+                    type="button"
+                    id="timelineEventDeleteBtn"
+                  >
+                    Delete dose
+                  </button>
+                </div>
+              </section>
+            </div>
+            <section class="pdf-dose-details" aria-labelledby="pdfDoseDetailsHeading">
+              <h3 id="pdfDoseDetailsHeading">Dosing protocol</h3>
+              <div id="pdfDoseProtocol"></div>
+            </section>
+            <details class="distribution-details" id="distributionDetails">
+              <summary>Show distribution compartments</summary>
+              <div class="row mt-3">
+                <div class="col-lg-6 mb-3"><div id="myDiv2" class="plot plot--small"></div></div>
+                <div class="col-lg-6 mb-3"><div id="myDiv3" class="plot plot--small"></div></div>
+              </div>
+            </details>
+          </div>
+        </div>
+      </section>
+
       <div class="regimen-column sim-controls">
         <section class="regimen-overview sim-scroll" tabindex="0" aria-labelledby="regimenHeading">
           <div class="regimen-overview__heading">
@@ -1068,31 +1391,37 @@
               </p>
             </details>
             <div class="regimen-actions">
-              <button class="btn btn-sm btn-outline-danger" type="button" id="mainResetBtn">
-                Reset
-              </button>
-              <button class="btn btn-sm btn-outline-secondary" type="button" id="exportPdfBtn">
-                Export PDF
-              </button>
               <button class="btn btn-sm btn-outline-primary" type="button" id="saveRegimenBtn">
                 Save regimen
-              </button>
-              <button class="btn btn-sm btn-outline-primary" type="button" id="exportResultsCsvBtn">
-                Export results CSV
               </button>
               <button class="btn btn-sm btn-outline-primary" type="button" id="loadRegimenBtn">
                 Load regimen
               </button>
               <input type="file" id="regimenFileInput" accept=".json,application/json" hidden />
-              <button class="btn btn-sm btn-outline-primary" type="button" id="summaryParamsBtn">
-                Advanced settings
+              <details class="action-menu" id="exportMenu">
+                <summary class="btn btn-sm btn-outline-primary">Export</summary>
+                <div class="action-menu__items" role="group" aria-label="Export options">
+                  <button class="btn btn-sm btn-outline-secondary" type="button" id="exportPdfBtn">
+                    Export PDF
+                  </button>
+                  <button
+                    class="btn btn-sm btn-outline-secondary"
+                    type="button"
+                    id="exportResultsCsvBtn"
+                  >
+                    Export results CSV
+                  </button>
+                </div>
+              </details>
+              <button class="btn btn-sm btn-outline-danger" type="button" id="mainResetBtn">
+                Reset example
               </button>
             </div>
             <p id="regimenFileStatus" class="small" role="status"></p>
             <div class="draft-tools">
-              <label
-                ><input type="checkbox" id="draftRecoveryEnabled" checked /> Recover my last valid
-                regimen on this browser</label
+              <label title="Recover my last valid regimen on this browser"
+                ><input type="checkbox" id="draftRecoveryEnabled" checked /> Recover last valid
+                regimen</label
               >
               <button type="button" id="forgetDraftBtn" class="btn btn-sm btn-outline-secondary">
                 Forget saved draft
@@ -1106,295 +1435,6 @@
           <span id="simulationStatusText">Simulation is up to date.</span>
         </div>
       </div>
-      <section class="content-section content-section--plot sim-results">
-        <div class="content-header">
-          <div>
-            <p class="eyebrow">Three-compartment model</p>
-            <h2 class="h4 m-0">Concentration over time</h2>
-          </div>
-          <div class="text-muted small" id="primaryPlotCaption">
-            Cp tracks plasma concentration and Ce tracks the effect site.
-          </div>
-        </div>
-
-        <div class="card shadow-sm primary-plot-card">
-          <div class="card-body">
-            <details class="guide">
-              <summary>Try it · Which curve peaks first?</summary>
-              <p>
-                With a bolus and an effect-site model, choose First 10 min. Compare the solid plasma
-                curve with the dotted effect-site curve. Save this regimen, change the loading
-                duration and compare the peaks. Manage saved strategies in Parameters.
-              </p>
-              <div>
-                <button class="btn btn-sm btn-outline-primary" type="button" id="saveComparison">
-                  Save and compare
-                </button>
-                <button class="btn btn-sm btn-outline-secondary" type="button" id="hideComparison">
-                  Hide comparisons
-                </button>
-              </div>
-            </details>
-            <div class="chart-toolbar" id="chartToolbar">
-              <div class="chart-window-buttons" role="group" aria-label="Chart time window">
-                <button
-                  type="button"
-                  class="btn btn-sm btn-outline-secondary"
-                  data-chart-window="10"
-                >
-                  First 10 min
-                </button>
-                <button
-                  type="button"
-                  class="btn btn-sm btn-outline-secondary"
-                  data-chart-window="60"
-                >
-                  First hour
-                </button>
-                <button
-                  type="button"
-                  class="btn btn-sm btn-outline-secondary"
-                  data-chart-window="full"
-                >
-                  Full simulation
-                </button>
-              </div>
-              <button type="button" class="btn btn-sm btn-outline-secondary" id="downloadChartBtn">
-                Save chart PNG
-              </button>
-            </div>
-            <div class="result-grid peaks" aria-label="Current regimen peaks" aria-live="polite">
-              <div class="result-card">
-                <span>Peak plasma</span><strong id="keyPeakCp">0</strong
-                ><small id="keyPeakCpUnit">mg/mL</small>
-              </div>
-              <div class="result-card">
-                <span>Peak effect site</span><strong id="keyPeakCe">0</strong
-                ><small id="keyPeakCeUnit">mg/mL</small>
-              </div>
-              <div class="result-card">
-                <span>Time to peak Ce</span><strong id="keyTmaxCe">0</strong><small>min</small>
-              </div>
-            </div>
-            <div id="myDiv1" class="plot plot--primary sim-chart"></div>
-            <div
-              id="therapeuticRangeKey"
-              class="range-key sim-key"
-              aria-label="Illustrative ranges with unverified sources"
-              hidden
-            ></div>
-            <details id="simulationInspector" class="simulation-inspector" open>
-              <summary>Inspect a time point</summary>
-              <p id="inspectorNotice" class="small"></p>
-              <div class="inspector-time-controls">
-                <label for="inspectionTime"
-                  >Time (min)<input
-                    id="inspectionTime"
-                    class="form-control form-control-sm"
-                    type="number"
-                    min="0"
-                    step="any"
-                    value="0"
-                /></label>
-                <label for="inspectionSlider" class="sr-only">Inspection time in minutes</label>
-                <input id="inspectionSlider" type="range" min="0" step="any" value="0" />
-              </div>
-              <dl class="inspector-values" aria-label="Predicted values at selected time">
-                <div>
-                  <dt>Plasma (Cp)</dt>
-                  <dd id="inspectionCp">—</dd>
-                </div>
-                <div>
-                  <dt>Effect site (Ce)</dt>
-                  <dd id="inspectionCe">—</dd>
-                </div>
-                <div>
-                  <dt>Active target</dt>
-                  <dd id="inspectionTarget">—</dd>
-                </div>
-                <div>
-                  <dt>Difference from target</dt>
-                  <dd id="inspectionDifference">—</dd>
-                </div>
-                <div>
-                  <dt>Delivery rate</dt>
-                  <dd id="inspectionRate">—</dd>
-                </div>
-                <div>
-                  <dt>Cumulative dose</dt>
-                  <dd id="inspectionDose">—</dd>
-                </div>
-              </dl>
-              <p id="inspectionStatus" class="inspection-status" role="status"></p>
-            </details>
-            <div class="tci-rate-panel" id="tciRatePanel" hidden>
-              <div class="tci-rate-panel__heading">
-                <span id="deliveryRateHeading">Educational TCI calculated infusion rate</span>
-                <span id="tciRateUnit">mg/kg/min</span>
-              </div>
-              <div id="tciRatePlot" class="plot plot--tci-rate"></div>
-              <p id="tciDeliverySummary" class="small" hidden></p>
-            </div>
-            <section
-              class="tci-replay-comparison"
-              id="tciReplayComparison"
-              aria-label="Original TCI comparison"
-              hidden
-            >
-              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-                <strong>Against original TCI (model replay)</strong>
-                <button
-                  class="btn btn-sm btn-outline-secondary"
-                  type="button"
-                  id="undoTciImportBtn"
-                >
-                  Undo import—restore TCI
-                </button>
-              </div>
-              <p class="small mb-1" id="tciSourceDescription"></p>
-              <p class="small mb-1" id="tciReplayMetrics"></p>
-              <p class="small mb-1" id="tciReplayWarning"></p>
-              <label class="small"
-                ><input type="checkbox" id="showTciReference" checked /> Show original TCI Cp/Ce on
-                the plot</label
-              >
-              <p class="small text-muted mb-0">
-                This compares predictions within the selected model; it does not validate
-                concentrations in a patient or define a pump program.
-              </p>
-            </section>
-            <div class="dose-timeline" aria-live="polite">
-              <div class="dose-timeline__header">
-                <span
-                  >Dosing timeline
-                  <small class="dose-timeline__help"
-                    >Click the bolus lane to add during an infusion · drag to add an infusion ·
-                    click a dose to edit it</small
-                  ></span
-                ><span id="doseTimelineText">—</span>
-              </div>
-              <div
-                class="dose-timeline__track"
-                id="doseTimelineTrack"
-                aria-label="Editable dosing timeline"
-              ></div>
-              <section
-                class="timeline-event-editor"
-                id="timelineEventEditor"
-                aria-labelledby="timelineEventEditorHeading"
-                hidden
-              >
-                <div class="timeline-event-editor__heading">
-                  <div>
-                    <p class="eyebrow">Selected dose</p>
-                    <h3 id="timelineEventEditorHeading">Edit timeline event</h3>
-                  </div>
-                  <button
-                    class="btn btn-sm btn-outline-secondary"
-                    type="button"
-                    id="timelineEventDuplicateBtn"
-                  >
-                    Duplicate
-                  </button>
-                </div>
-                <div class="timeline-event-editor__fields" id="timelineEventEditorFields">
-                  <label id="timelineBolusTimeField" for="timelineEventTime"
-                    >Time (min)
-                    <input
-                      class="form-control form-control-sm"
-                      id="timelineEventTime"
-                      type="number"
-                      min="0"
-                      step="any"
-                      inputmode="decimal"
-                    />
-                  </label>
-                  <label id="timelineInfusionStartField" for="timelineEventStart"
-                    >Start (min)
-                    <input
-                      class="form-control form-control-sm"
-                      id="timelineEventStart"
-                      type="number"
-                      min="0"
-                      step="any"
-                      inputmode="decimal"
-                    />
-                  </label>
-                  <label id="timelineInfusionEndField" for="timelineEventEnd"
-                    >End (min)
-                    <input
-                      class="form-control form-control-sm"
-                      id="timelineEventEnd"
-                      type="number"
-                      min="0"
-                      step="any"
-                      inputmode="decimal"
-                    />
-                  </label>
-                  <label id="timelineBolusDoseField" for="timelineEventDose"
-                    >Dose <span id="timelineEventDoseUnit">mg/kg</span>
-                    <input
-                      class="form-control form-control-sm"
-                      id="timelineEventDose"
-                      type="number"
-                      min="0"
-                      step="any"
-                      inputmode="decimal"
-                    />
-                  </label>
-                  <label id="timelineBolusDurationField" for="timelineEventDuration"
-                    >Duration (min)
-                    <input
-                      class="form-control form-control-sm"
-                      id="timelineEventDuration"
-                      type="number"
-                      min="0"
-                      step="any"
-                      inputmode="decimal"
-                    />
-                  </label>
-                  <label id="timelineInfusionRateField" for="timelineEventRate"
-                    >Rate <span id="timelineEventRateUnit">mg/kg/min</span>
-                    <input
-                      class="form-control form-control-sm"
-                      id="timelineEventRate"
-                      type="number"
-                      min="0"
-                      step="any"
-                      inputmode="decimal"
-                    />
-                  </label>
-                </div>
-                <p id="timelineEventErrors" class="validation-summary" role="alert" hidden></p>
-                <div class="timeline-event-editor__actions">
-                  <button class="btn btn-sm btn-primary" type="button" id="timelineEventSaveBtn">
-                    Update dose
-                  </button>
-                  <button
-                    class="btn btn-sm btn-outline-danger"
-                    type="button"
-                    id="timelineEventDeleteBtn"
-                  >
-                    Delete dose
-                  </button>
-                </div>
-              </section>
-            </div>
-            <section class="pdf-dose-details" aria-labelledby="pdfDoseDetailsHeading">
-              <h3 id="pdfDoseDetailsHeading">Dosing protocol</h3>
-              <div id="pdfDoseProtocol"></div>
-            </section>
-            <details class="distribution-details" id="distributionDetails">
-              <summary>Show distribution compartments</summary>
-              <div class="row mt-3">
-                <div class="col-lg-6 mb-3"><div id="myDiv2" class="plot plot--small"></div></div>
-                <div class="col-lg-6 mb-3"><div id="myDiv3" class="plot plot--small"></div></div>
-              </div>
-            </details>
-          </div>
-        </div>
-      </section>
-
       <section class="content-section">
         <div class="content-header">
           <div>
@@ -1533,7 +1573,7 @@
             </details>
 
             <hr class="my-3" />
-            <h6 class="mb-2">Comparison (Cp/Ce)</h6>
+            <h3 class="h6 mb-2">Comparison (Cp/Ce)</h3>
             <div id="compareResults" class="table-responsive"></div>
           </div>
         </div>

@@ -554,6 +554,36 @@
             'Inactive incomplete target edits do not prevent saving',
             app.buildRegimenDocument().current.tci.changes.length === 0,
           );
+          app.reset();
+          app.setInspectionTime(2);
+          check(
+            'timeline scale and inspected-time cursor track the run',
+            Math.abs(parseFloat(input('doseTimelineCursor').style.left) - 200 / 255) < 0.01 &&
+              input('doseTimelineScale').children[2].textContent.includes('255'),
+          );
+          input('timelineAddBolusBtn').click();
+          check(
+            'Add bolus button adds at the inspected time and opens its editor',
+            app.getScheduleFromDOM().enabled &&
+              app.getScheduleFromDOM().boluses.at(-1).time === 2 &&
+              app.getSelectedTimelineEvent()?.type === 'bolus' &&
+              !input('timelineEventEditor').hidden,
+          );
+          undo();
+          app.setInspectionTime(5);
+          input('timelineAddInfusionBtn').click();
+          const keyboardInfusion = app.getSelectedTimelineEvent()?.event;
+          check(
+            'Add infusion button adds a one-minute infusion at the inspected time',
+            keyboardInfusion?.start === 5 &&
+              keyboardInfusion?.end === 6 &&
+              app.getSelectedTimelineEvent()?.type === 'infusion',
+          );
+          input('dosingModeTci').click();
+          check(
+            'timeline add buttons are disabled while TCI mode is active',
+            input('timelineAddBolusBtn').disabled && input('timelineAddInfusionBtn').disabled,
+          );
           document.body.dataset.result = 'passed';
         } catch (error) {
           checks.push(`FAIL ${error.message}`);

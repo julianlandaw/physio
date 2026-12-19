@@ -2,6 +2,16 @@
 
 let selectedTimelineEvent = null;
 
+function timelineEndTime() {
+  return Math.max(0.1, parseFloatSafe(tfinalnum?.value, 0.1));
+}
+
+function updateTimelineInspectionCursor() {
+  const cursor = document.getElementById('doseTimelineCursor');
+  if (!cursor) return;
+  cursor.style.left = `${clamp(inspectionTime / timelineEndTime(), 0, 1) * 100}%`;
+}
+
 function getTimelineEventDetails(segment, schedule) {
   if (segment.type === 'bolus') {
     const event = schedule?.enabled
@@ -247,10 +257,49 @@ function removeTimelineEvent(type, index, id) {
   );
 }
 
+function addTimelineEventAtCurrentTime(type) {
+  if (getTciConfig().enabled) return;
+  if (!validateSimulationInputs()) {
+    setResultsValidity(false);
+    return;
+  }
+  const schedule = getEditableTimelineSchedule();
+  const end = timelineEndTime();
+  const time = clamp(snapInspectionTime(inspectionTime), 0, end);
+  if (type === 'bolus') {
+    const added = { time, dose: timelineDefaultBolusDose(schedule), duration: 0 };
+    schedule.boluses.push(added);
+    schedule.boluses.sort((a, b) => a.time - b.time);
+    selectedTimelineEvent = { type: 'bolus', index: schedule.boluses.indexOf(added) };
+    commitTimelineSchedule(
+      schedule,
+      `Bolus added at ${formatInputValue(time)} min. Edit its dose below the timeline.`,
+    );
+    return;
+  }
+  const duration = Math.min(1, Math.max(0.1, end));
+  const start = clamp(time, 0, Math.max(0, end - duration));
+  const finish = Math.min(end, start + duration);
+  const added = { start, end: finish, rate: timelineDefaultInfusionRate(schedule) };
+  schedule.infusions.push(added);
+  schedule.infusions.sort((a, b) => a.start - b.start);
+  selectedTimelineEvent = { type: 'infusion', index: schedule.infusions.indexOf(added) };
+  commitTimelineSchedule(
+    schedule,
+    `Infusion added from ${formatInputValue(start)} to ${formatInputValue(finish)} min. Edit its rate below the timeline.`,
+  );
+}
+
 function ensureTimelineEditor() {
   const track = document.getElementById('doseTimelineTrack');
   if (!track || track.dataset.timelineEditorReady === 'true') return;
   track.dataset.timelineEditorReady = 'true';
+  document
+    .getElementById('timelineAddBolusBtn')
+    ?.addEventListener('click', () => addTimelineEventAtCurrentTime('bolus'));
+  document
+    .getElementById('timelineAddInfusionBtn')
+    ?.addEventListener('click', () => addTimelineEventAtCurrentTime('infusion'));
 
   let pointerStart = null;
   let dragging = false;

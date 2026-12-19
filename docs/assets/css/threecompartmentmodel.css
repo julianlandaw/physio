@@ -3763,3 +3763,327 @@ body.schedule-editor-open {
     margin: 0 0 12px;
   }
 }
+
+/* Redesign polish: marked actions, panel scrolling, mobile order, and contrast fixes. */
+.pk .btn-outline-danger {
+  color: #b4232f;
+  border-color: #b4232f;
+}
+
+.pk .btn-outline-danger:hover {
+  color: #fff;
+  background: #b4232f;
+  border-color: #b4232f;
+}
+
+:root[data-theme='dark'] .pk .btn-outline-danger {
+  color: #ff9aa6;
+  border-color: #ff9aa6;
+}
+
+:root[data-theme='dark'] .pk .btn-outline-danger:hover {
+  color: #0c1d25;
+  background: #ff9aa6;
+  border-color: #ff9aa6;
+}
+
+.pk .text-muted {
+  color: var(--text) !important;
+}
+
+.dose-timeline__segment--bolus .dose-timeline__segment-label {
+  color: #132e39;
+}
+
+.pk .chart-window-buttons .btn[aria-pressed='true'],
+.pk #scaleToggleBtnTop[aria-pressed='true'] {
+  color: #fff;
+  background: var(--action);
+  border-color: var(--action);
+}
+
+:root[data-theme='dark'] .pk .chart-window-buttons .btn[aria-pressed='true'],
+:root[data-theme='dark'] .pk #scaleToggleBtnTop[aria-pressed='true'] {
+  color: #0c1d25;
+  background: var(--teal);
+  border-color: var(--teal);
+}
+
+/* Export disclosure */
+.pk .regimen-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.pk .regimen-actions .btn {
+  width: 100%;
+}
+
+.action-menu {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.action-menu > summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 88px;
+  min-height: 36px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.action-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.action-menu > summary::after {
+  content: ' ▾';
+}
+
+.action-menu__items {
+  position: static;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin-top: 6px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+.action-menu__items .btn {
+  width: 100%;
+  text-align: left;
+}
+
+/* Make the desktop panel's internal scrolling visible rather than looking clipped. */
+.pk .sim-scroll {
+  scrollbar-width: auto;
+  padding-bottom: 4px;
+  scrollbar-color: var(--line) var(--panel);
+}
+
+.pk .regimen-overview {
+  padding: 14px;
+}
+
+.pk .regimen-overview__heading {
+  margin-bottom: 8px;
+}
+
+.pk .regimen-model-details {
+  margin: 6px 0;
+}
+
+.pk .draft-tools {
+  margin-top: 8px;
+  padding-top: 8px;
+  gap: 4px 10px;
+}
+
+.pk .sim-scroll::-webkit-scrollbar {
+  width: 10px;
+}
+
+.pk .sim-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.pk .sim-scroll::-webkit-scrollbar-thumb {
+  border: 2px solid var(--panel);
+  border-radius: 999px;
+  background: var(--line);
+}
+
+/* Timeline controls, scale, and inspected-time cursor */
+.dose-timeline__header {
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.dose-timeline__meta {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+
+.dose-timeline__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dose-timeline__actions .btn {
+  padding: 0.25rem 0.5rem;
+  font-size: 0.72rem;
+}
+
+.dose-timeline__cursor {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  z-index: 3;
+  width: 2px;
+  background: var(--text);
+  opacity: 0.6;
+  pointer-events: none;
+  transform: translateX(-1px);
+}
+
+.dose-timeline__cursor::before {
+  content: '';
+  position: absolute;
+  top: -2px;
+  left: -3px;
+  border: 4px solid transparent;
+  border-top-color: var(--text);
+}
+
+.dose-timeline__scale {
+  display: flex;
+  justify-content: space-between;
+  margin-top: -2px;
+  padding: 0 1px;
+  color: var(--muted);
+  font-size: 0.68rem;
+}
+
+.inspector-note {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.inspector-tci-row[hidden] {
+  display: none;
+}
+
+/* Mobile layout: chart-first order comes from DOM; keep results compact. */
+@media screen and (max-width: 690px) {
+  .pk .result-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .pk .result-grid.peaks {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .pk .result-card {
+    padding: 9px;
+  }
+
+  .pk .result-card strong {
+    font-size: 17px;
+  }
+
+  .pk .result-card span,
+  .pk .result-card small {
+    font-size: 12px;
+  }
+
+  .pk .simulation-inspector {
+    padding: 9px;
+  }
+
+  .pk .simulation-inspector summary {
+    padding: 2px 0;
+  }
+
+  .pk .inspector-values {
+    gap: 6px 10px;
+    margin-top: 8px;
+  }
+
+  .pk .inspector-time-controls label:not(.sr-only) {
+    flex-basis: 96px;
+  }
+
+  .dose-timeline__help {
+    display: block;
+    font-size: 0.68rem;
+    line-height: 1.35;
+  }
+
+  .dose-timeline__track {
+    height: 84px;
+    margin-top: 20px;
+  }
+
+  .dose-timeline__lane {
+    height: 34px;
+  }
+
+  .dose-timeline__lane--infusion {
+    top: 50px;
+  }
+
+  .dose-timeline__segment {
+    top: 3px;
+    bottom: 3px;
+  }
+}
+
+@media print {
+  .app-content {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .pdf-report-header {
+    order: 0;
+  }
+
+  .regimen-column {
+    order: 1;
+  }
+
+  .content-section--plot {
+    order: 2;
+  }
+
+  .content-section:not(.content-section--plot) {
+    order: 3;
+  }
+
+  .copyright-badge,
+  .model-links {
+    order: 4;
+  }
+}
+
+/* Keep the initial desktop regimen panel within a 1000 px viewport; smaller
+   viewports still use the internal scroll area above. */
+.pk .quick-dose-editor {
+  margin-top: 8px;
+  padding-top: 8px;
+}
+
+.pk .regimen-more {
+  margin-top: 8px;
+}
+
+.pk .regimen-overview .regimen-grid {
+  margin-top: 10px;
+}
+
+.pk .regimen-actions {
+  margin-top: 8px;
+}
+
+.pk .draft-tools {
+  margin-top: 4px;
+  padding-top: 4px;
+}

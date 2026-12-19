@@ -165,6 +165,13 @@
               input('mainValidationSummary').hidden &&
               !input('mainBolusAmount').hasAttribute('aria-invalid'),
           );
+          check(
+            'basic mode hides TCI-only rows and groups exports without duplicate settings action',
+            input('inspectionTargetRow').hidden &&
+              input('inspectionDifferenceRow').hidden &&
+              input('exportPdfBtn').closest('details')?.id === 'exportMenu' &&
+              input('summaryParamsBtn') === null,
+          );
           change('mainWeight', '75');
           change('mainLoadingDuration', '0.25');
           change('mainInfusionDuration', '30');
@@ -182,7 +189,11 @@
             input('tciEnabled').checked &&
               !input('useSchedule').checked &&
               !input('mainTciControls').hidden &&
-              input('mainManualControls').hidden,
+              input('mainManualControls').hidden &&
+              !input('inspectionTargetRow').hidden &&
+              !input('inspectionDifferenceRow').hidden &&
+              input('timelineAddBolusBtn').disabled &&
+              input('timelineAddInfusionBtn').disabled,
           );
           check(
             'TCI summary includes the maximum rate value',
@@ -229,10 +240,23 @@
             'quick chart windows update the time axis',
             approx(input('myDiv1')._fullLayout.xaxis.range[1], 60),
           );
+          check(
+            'chart window controls expose the active selection',
+            input('myDiv1') &&
+              input('myDiv1').closest('.app-content') &&
+              [...app.document.querySelectorAll('[data-chart-window]')].every(
+                (button) =>
+                  button.getAttribute('aria-pressed') ===
+                  String(button.dataset.chartWindow === '60'),
+              ),
+          );
           app.reset();
           check(
-            'reset clears a previous chart zoom',
-            input('myDiv1')._fullLayout.xaxis.range[1] > 60,
+            'reset clears a previous chart zoom and restores the full-window button',
+            input('myDiv1')._fullLayout.xaxis.range[1] > 60 &&
+              app.document
+                .querySelector('[data-chart-window="full"]')
+                .getAttribute('aria-pressed') === 'true',
           );
           check(
             'therapeutic references have a separate readable key',
@@ -945,9 +969,10 @@
           frame.style.cssText = 'width:390px;height:844px;position:absolute;left:-2000px';
           frame.getBoundingClientRect();
           check(
-            `mobile controls and chart are near the top (${input('mainBolusAmount').getBoundingClientRect().top}, ${input('myDiv1').getBoundingClientRect().top})`,
-            input('mainBolusAmount').getBoundingClientRect().top < 400 &&
-              input('myDiv1').getBoundingClientRect().top < 850,
+            `mobile chart appears before regimen controls (${input('mainBolusAmount').getBoundingClientRect().top}, ${input('myDiv1').getBoundingClientRect().top})`,
+            input('myDiv1').getBoundingClientRect().top < 500 &&
+              input('mainBolusAmount').getBoundingClientRect().top >
+                input('myDiv1').getBoundingClientRect().top,
           );
           input('saveComparison').click();
           check(
