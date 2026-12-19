@@ -945,9 +945,20 @@
           frame.style.cssText = 'width:390px;height:844px;position:absolute;left:-2000px';
           frame.getBoundingClientRect();
           check(
-            'mobile controls and chart are near the top',
+            `mobile controls and chart are near the top (${input('mainBolusAmount').getBoundingClientRect().top}, ${input('myDiv1').getBoundingClientRect().top})`,
             input('mainBolusAmount').getBoundingClientRect().top < 400 &&
               input('myDiv1').getBoundingClientRect().top < 850,
+          );
+          input('saveComparison').click();
+          check(
+            'Guided comparison saves a dashed reference',
+            input('compareMode').checked &&
+              input('myDiv1').data.some((trace) => trace.line.dash === 'dash'),
+          );
+          input('hideComparison').click();
+          check(
+            'Guided comparison can return to the current regimen',
+            !input('compareMode').checked,
           );
           input('scaleToggleBtnTop').focus();
           input('drawerCloseBtn').focus();

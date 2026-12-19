@@ -1,189 +1,188 @@
-<!--
-  Copyright (c) 2026 Julian W. Landaw
-  SPDX-License-Identifier: MIT
--->
+<!-- Copyright (c) 2026 Julian W. Landaw | SPDX-License-Identifier: MIT -->
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
-    <title>Physiology and Pharmacology</title>
-    <!-- Bootstrap + Steller main styles -->
-    <link rel="stylesheet" href="assets/css/steller.css" />
-
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Explore physiology and pharmacology with interactive simulations of ventilation, drug distribution, infusion duration and inhaled anesthetics."
+    />
+    <meta name="author" content="Julian Landaw" />
+    <title>Physio — interactive physiology and pharmacology</title>
+    <link rel="stylesheet" href="assets/css/design.css" />
     <link rel="stylesheet" href="assets/css/site.css" />
+    <script src="assets/js/theme.js"></script>
   </head>
   <body>
-    <!-- Navbar -->
-    <nav class="navbar navbar-expand-lg fixed-top navbar-light">
-      <div class="container">
-        <a aria-label="Physio home" class="navbar-brand" href="index.html"
-          ><img src="assets/imgs/chaos.jpeg" alt=""
-        /></a>
-        <button
-          class="navbar-toggler"
-          type="button"
-          aria-controls="navbarNav"
-          aria-expanded="false"
-          aria-label="Toggle navigation"
+    <header>
+      <a class="brand" href="index.html" aria-label="Physio home"
+        ><svg
+          viewBox="0 0 40 40"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="3.5"
+          stroke-linecap="round"
         >
-          <span class="navbar-toggler-icon"></span>
-        </button>
-        <div class="collapse navbar-collapse" id="navbarNav">
-          <ul class="navbar-nav ml-auto">
-            <li class="nav-item"><a class="nav-link" href="#respiratory">Respiratory</a></li>
-            <li class="nav-item"><a class="nav-link" href="#pharmacology">Pharmacology</a></li>
-          </ul>
+          <path d="M4 21C4 9 14 3 23 5C34 7 37 21 29 26C22 31 13 26 15 19" />
+          <path d="M36 19C36 31 26 37 17 35C6 33 3 19 11 14C18 9 27 14 25 21" /></svg
+        >Physio</a
+      >
+      <button class="navbar-toggler" type="button" aria-controls="navbarNav" aria-expanded="false">
+        Menu
+      </button>
+      <nav id="navbarNav" aria-label="Main">
+        <a href="#simulators">Simulators</a><a href="Respiratory/respiratory.html">Respiratory</a
+        ><a href="Pharmacology/pharmacology.html">Pharmacology</a>
+      </nav>
+      <button
+        type="button"
+        class="theme-switch"
+        data-theme-switch
+        aria-label="Dark mode"
+        aria-pressed="false"
+      >
+        <svg
+          width="19"
+          height="19"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linejoin="round"
+        >
+          <path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z" />
+        </svg>
+      </button>
+    </header>
+    <div class="rule"></div>
+    <main id="top">
+      <section class="hero" aria-labelledby="title">
+        <div class="intro">
+          <div class="kicker">Interactive simulations</div>
+          <h1 id="title">Physiology &amp;<br /><em>pharmacology.</em></h1>
+          <p>
+            Follow a breath through the lungs or a drug through the body. Change one setting and see
+            how the curves respond.
+          </p>
+          <a class="cta" href="#simulators"
+            >Explore the simulators <span aria-hidden="true" class="arrow">↓</span></a
+          >
         </div>
-      </div>
-    </nav>
-
-    <section class="lessons" aria-labelledby="lessonHeading">
-      <div class="container">
-        <div class="card">
-          <h1 id="lessonHeading">Explore a simulation</h1>
-          <p>Choose a teaching example and change one variable. Use fictional inputs only.</p>
-          <ul class="lesson-links">
-            <li>
-              <a href="Respiratory/ventilator_simulator.html">Mechanical ventilation</a>Change I:E
-              from 2:1 to 1:2 and watch the expiratory flow.
-            </li>
-            <li>
-              <a href="Pharmacology/threecompartmentmodel.html"
-                >Three-compartment pharmacokinetics</a
-              >Compare the peak plasma and effect-site times after a bolus.
-            </li>
-            <li>
-              <a href="Pharmacology/csht_three_compartment_web_simulator.html"
-                >Context-sensitive half-time</a
-              >Compare the 50% line after short and long infusions.
-            </li>
-            <li>
-              <a href="Pharmacology/inhalational_anesthesia.html">Inhalational anesthesia</a>Turn
-              off the vaporizer early and look for gas returning from the tissues.
-            </li>
-          </ul>
-        </div>
-      </div>
-    </section>
-    <!-- Respiratory Section -->
-    <section id="respiratory">
-      <div class="container">
-        <div class="card">
-          <h1 class="display-4 mb-4">Respiratory Physiology</h1>
-          <p class="lead">
-            The lungs can be modeled as a balloon attached to a narrow tube, open to the outside
-            world. This simple analogy captures the two main properties of the respiratory system:
-            <strong>compliance</strong> and <strong>resistance</strong>.
-          </p>
-          <p>
-            The balloon represents the alveoli, the tiny air sacs where gas exchange occurs. Their
-            ability to expand and recoil is described by compliance (<i>C</i>), which is the inverse
-            of elasticity (<i>e</i>):
-            <i>C</i> = 1/<i>e</i>. The relationship between the plateau pressure
-            <i>P<sub>plat</sub></i> and volume <i>V</i> is given by <br />
-            <center>
-              <i>P<sub>plat</sub> = V / C</i>.
-            </center>
-          </p>
-          <p>
-            A lung with high compliance inflates easily but may lack elastic recoil, while a lung
-            with low compliance is stiff and harder to inflate.
-          </p>
-          <p>
-            The narrow tube models the airways, which resist airflow. Resistance (<i>R</i>)
-            determines how much pressure is needed to generate flow according to the equation:
-            <br />
-            <center>
-              <i>P<sub>res</sub> = R × V′</i>,
-            </center>
-          </p>
-          <p>where <i>V′</i> is the flow of air (change in volume over time).</p>
-          <p>
-            The total pressure inside the lungs (<i>P</i>) is the sum of these two components:
-            <br />
-            <center>
-              <i>P = P<sub>plat</sub> + P<sub>res</sub></i
-              >,
-            </center>
-          </p>
-          <p>
-            where <i>P<sub>plat</sub></i> (plateau pressure) reflects alveolar pressure due to
-            volume and compliance, and <i>P<sub>res</sub></i> reflects airway resistance during
-            airflow.
-          </p>
-          <p>
-            This simple model helps explain key clinical scenarios. For example, in asthma, airway
-            resistance is elevated, raising <i>P<sub>res</sub></i
-            >. In pulmonary fibrosis, compliance is reduced, leading to higher
-            <i>P<sub>plat</sub></i
-            >. Understanding the balance between compliance and resistance is essential for
-            interpreting ventilator waveforms and managing respiratory diseases.
-          </p>
-          <div class="text-center mt-3">
-            <a
-              class="btn btn-outline-primary btn-lg rounded-pill"
-              href="Respiratory/respiratory.html"
-              >Explore More</a
+        <div class="figure">
+          <div class="kicker">Try it · Illustrative propofol model</div>
+          <h2>What changes after a longer infusion?</h2>
+          <div class="select">
+            <span id="duration">Infusion duration</span>
+            <div role="group" aria-labelledby="duration">
+              <button type="button" aria-pressed="false">15 min</button
+              ><button type="button" aria-pressed="true">1 hr</button
+              ><button type="button" aria-pressed="false">4 hr</button>
+            </div>
+          </div>
+          <svg
+            id="curve"
+            role="img"
+            aria-label="Plasma concentration as a percentage of its value when infusion stops"
+          ></svg>
+          <div class="readout">
+            <output id="result" aria-live="polite">Time to fall by half <strong></strong></output
+            ><a id="openCsht" href="Pharmacology/csht_three_compartment_web_simulator.html"
+              >Open calculator <span aria-hidden="true">↗</span></a
             >
           </div>
         </div>
-      </div>
-    </section>
-
-    <!-- Pharmacology Section -->
-    <section id="pharmacology">
-      <div class="container">
-        <div class="card">
-          <h1 class="display-4 mb-4">Pharmacology</h1>
-          <p class="lead">
-            Pharmacology is the study of how drugs interact with the body and how the body processes
-            drugs. It can be divided into two major areas:
-            <strong>pharmacokinetics</strong> and <strong>pharmacodynamics</strong>.
-          </p>
-          <p>
-            <strong>Pharmacokinetics</strong> describes what the body does to a drug. It is often
-            summarized by the acronym <b>ADME</b>:
-          </p>
-          <ul>
-            <li><b>Absorption</b> – how the drug enters the bloodstream</li>
-            <li><b>Distribution</b> – how the drug spreads through tissues and compartments</li>
-            <li><b>Metabolism</b> – how the drug is chemically altered, usually in the liver</li>
-            <li>
-              <b>Excretion</b> – how the drug is eliminated, often through the kidneys or bile
-            </li>
-          </ul>
-          <p>
-            <strong>Pharmacodynamics</strong> describes what the drug does to the body. It includes
-            the mechanism of action, receptor binding, and dose–response relationships. For example,
-            a beta-agonist increases heart rate and bronchodilation by stimulating β-adrenergic
-            receptors.
-          </p>
-          <p>
-            Together, pharmacokinetics and pharmacodynamics determine a drug’s onset, intensity, and
-            duration of action. These principles form the foundation for safe and effective
-            medication use in clinical practice.
-          </p>
-          <div class="text-center mt-3">
-            <a
-              class="btn btn-outline-primary btn-lg rounded-pill"
-              href="Pharmacology/pharmacology.html"
-              >Explore More</a
-            >
-          </div>
+      </section>
+      <section id="simulators">
+        <div class="section-head">
+          <h2>Choose a simulator</h2>
+          <p>Start with a question, then try the experiment.</p>
         </div>
-      </div>
-    </section>
-
-    <div class="copyright-badge">
-      Copyright ©
-      <script>
-        document.write(new Date().getFullYear());
-      </script>
-      Julian W. Landaw, MD, PhD.
-    </div>
-
-    <!-- JS -->
+        <div class="grid">
+          <a class="tool" href="Respiratory/ventilator_simulator.html"
+            ><div class="symbol" aria-hidden="true">
+              <svg viewBox="0 0 60 36">
+                <path stroke-dasharray="2 4" opacity=".4" d="M2 18H58" />
+                <path d="M1 18H4V6H14V18H18V31Q22 19 34 18V6H44V18H48V31Q52 21 59 19" /></svg
+              ><span>↗</span>
+            </div>
+            <h3>Mechanical ventilation</h3>
+            <p>How does a shorter exhalation change the flow waveform?</p></a
+          >
+          <a class="tool" href="Pharmacology/threecompartmentmodel.html"
+            ><div class="symbol" aria-hidden="true">
+              <svg viewBox="0 0 60 36">
+                <circle cx="8" cy="18" r="6" />
+                <circle cx="30" cy="18" r="10" />
+                <circle cx="52" cy="18" r="6" />
+                <path d="M14 18H20M40 18H46M30 8V2M30 28V34" />
+                <circle cx="30" cy="18" r="3" fill="currentColor" stroke="none" /></svg
+              ><span>↗</span>
+            </div>
+            <h3>Three-compartment PK</h3>
+            <p>Why do plasma and effect-site concentrations peak at different times?</p></a
+          >
+          <a class="tool" href="Pharmacology/csht_three_compartment_web_simulator.html"
+            ><div class="symbol" aria-hidden="true">
+              <svg viewBox="0 0 60 36">
+                <path opacity=".5" stroke-dasharray="3 4" d="M1 18H59M26 18V34" />
+                <path d="M2 31C10 30 20 23 26 18S40 6 58 5" />
+                <circle cx="26" cy="18" r="3" fill="currentColor" /></svg
+              ><span>↗</span>
+            </div>
+            <h3>Context-sensitive half&#8209;time</h3>
+            <p>How long does it take plasma concentration to fall by 50%?</p></a
+          >
+          <a class="tool" href="Pharmacology/inhalational_anesthesia.html"
+            ><div class="symbol" aria-hidden="true">
+              <svg viewBox="0 0 60 36">
+                <path d="M2 31C7 8 15 5 34 5C37 24 46 30 58 32" />
+                <path
+                  stroke-dasharray="3 4"
+                  opacity=".65"
+                  d="M2 31C9 21 19 16 34 15Q43 25 58 27"
+                /></svg
+              ><span>↗</span>
+            </div>
+            <h3>Inhalational anesthesia</h3>
+            <p>What happens to gas stored in tissue when the vaporizer turns off?</p></a
+          >
+        </div>
+      </section>
+      <section class="topics">
+        <h2>Learn the fundamentals</h2>
+        <div>
+          <article id="respiratory">
+            <h3>Respiratory mechanics</h3>
+            <p>
+              Think of the lungs as a balloon attached to a narrow tube. The balloon shows how
+              easily the lungs stretch. The tube shows how much resistance the air encounters.
+            </p>
+            <a class="link" href="Respiratory/respiratory.html"
+              >Explore compliance and resistance →</a
+            >
+          </article>
+          <article id="pharmacology">
+            <h3>Pharmacokinetics</h3>
+            <p>
+              After an infusion stops, drug can still move between plasma and tissues. A
+              three-compartment model lets you follow that movement over time.
+            </p>
+            <a class="link" href="Pharmacology/pharmacology.html">Explore drug distribution →</a>
+          </article>
+        </div>
+      </section>
+    </main>
+    <div class="rule"></div>
+    <footer>
+      <span>© Julian W. Landaw, MD, PhD</span
+      ><span>For education only. Use fictional inputs. Presets are unverified.</span>
+    </footer>
     <script src="assets/js/navigation.js"></script>
+    <script src="assets/js/drug_registry.js"></script>
+    <script src="assets/js/csht_engine.js"></script>
+    <script src="assets/js/home.js"></script>
   </body>
 </html>

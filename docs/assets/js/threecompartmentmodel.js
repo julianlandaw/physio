@@ -777,8 +777,8 @@ function updateRegimenOverview({ params, schedule, tci, state }) {
       params.ke0 <= 0
         ? 'Cp = central plasma concentration. Effect-site concentration is unavailable because no effect-site model is defined.'
         : tci.enabled
-          ? 'Cp = central plasma; Ce = effect site. The dashed green line is the educational TCI target; the rate chart shows calculated delivery.'
-          : 'Cp = central plasma; Ce = effect site. Orange marks loading-dose delivery; blue marks infusion delivery.';
+          ? 'Cp tracks plasma and Ce tracks the effect site. The dashed green line marks the educational TCI target.'
+          : 'Cp tracks plasma concentration and Ce tracks the effect site.';
   }
   if (tci.enabled) {
     const compartment = tci.targetType === 'ce' ? 'effect-site (Ce)' : 'plasma (Cp)';
@@ -1930,7 +1930,14 @@ function wireInputs() {
   });
 
   document.getElementById('scaleToggleBtnTop')?.addEventListener('click', () => toggleScale());
-  document.getElementById('darkModeBtnTop')?.addEventListener('click', () => toggleDarkMode());
+  document.getElementById('saveComparison').addEventListener('click', () => {
+    const count = strategies.length;
+    captureCurrentStrategy();
+    if (strategies.length > count && !compareMode) document.getElementById('compareMode').click();
+  });
+  document.getElementById('hideComparison').addEventListener('click', () => {
+    if (compareMode) document.getElementById('compareMode').click();
+  });
 
   ['drugPicker', 'drawerDrugPicker'].forEach((id) => {
     const drugPicker = document.getElementById(id);

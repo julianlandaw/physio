@@ -1,499 +1,202 @@
-<!--
-  Copyright (c) 2026 Julian W. Landaw
-  SPDX-License-Identifier: MIT
--->
+<!-- Copyright (c) 2026 Julian W. Landaw | SPDX-License-Identifier: MIT -->
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Respiratory Ventilator Physiology</title>
-    <style>
-      :root {
-        --bg: #f7f9fc;
-        --panel: #ffffff;
-        --ink: #172033;
-        --muted: #5d6b82;
-        --accent: #2563eb;
-        --accent2: #0f766e;
-        --border: #dbe3ef;
-        --warning: #b45309;
-        --danger: #b91c1c;
-        --shadow: 0 10px 30px rgba(23, 32, 51, 0.08);
-      }
-      * {
-        box-sizing: border-box;
-      }
-      body {
-        margin: 0;
-        font-family:
-          Inter,
-          ui-sans-serif,
-          system-ui,
-          -apple-system,
-          Segoe UI,
-          Roboto,
-          Helvetica,
-          Arial,
-          sans-serif;
-        background: var(--bg);
-        color: var(--ink);
-        line-height: 1.55;
-      }
-      a {
-        color: var(--accent);
-        text-decoration: none;
-      }
-      a:hover {
-        text-decoration: underline;
-      }
-      .nav {
-        position: sticky;
-        top: 0;
-        z-index: 20;
-        background: rgba(255, 255, 255, 0.88);
-        backdrop-filter: blur(10px);
-        border-bottom: 1px solid var(--border);
-      }
-      .nav-inner {
-        max-width: 1180px;
-        margin: 0 auto;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 0.8rem 1rem;
-        gap: 1rem;
-      }
-      .brand {
-        display: flex;
-        align-items: center;
-        gap: 0.75rem;
-        font-weight: 800;
-        color: var(--ink);
-      }
-      .logo {
-        width: 36px;
-        height: 36px;
-        border-radius: 11px;
-        background: linear-gradient(135deg, var(--accent), #7c3aed);
-        box-shadow: var(--shadow);
-      }
-      .nav-links {
-        display: flex;
-        gap: 0.8rem;
-        flex-wrap: wrap;
-      }
-      .nav-links a {
-        color: var(--ink);
-        font-weight: 650;
-        padding: 0.45rem 0.65rem;
-        border-radius: 999px;
-      }
-      .nav-links a:hover {
-        background: #eef4ff;
-        text-decoration: none;
-      }
-      .hero {
-        background:
-          radial-gradient(circle at 15% 10%, #dbeafe, transparent 30%),
-          linear-gradient(135deg, #ffffff, #eef6ff);
-        border-bottom: 1px solid var(--border);
-      }
-      .container {
-        max-width: 1180px;
-        margin: 0 auto;
-        padding: 2rem 1rem;
-      }
-      .hero-grid {
-        display: grid;
-        grid-template-columns: 1.2fr 0.8fr;
-        gap: 2rem;
-        align-items: center;
-      }
-      .eyebrow {
-        text-transform: uppercase;
-        letter-spacing: 0.12em;
-        color: var(--accent);
-        font-weight: 800;
-        font-size: 0.8rem;
-      }
-      h1 {
-        font-size: clamp(2rem, 4vw, 4rem);
-        line-height: 1.05;
-        margin: 0.5rem 0 1rem;
-      }
-      h2 {
-        font-size: 1.7rem;
-        margin: 0 0 0.9rem;
-      }
-      h3 {
-        font-size: 1.15rem;
-        margin: 0.2rem 0 0.5rem;
-      }
-      .lead {
-        font-size: 1.15rem;
-        color: var(--muted);
-        max-width: 72ch;
-      }
-      .grid {
-        display: grid;
-        grid-template-columns: repeat(12, 1fr);
-        gap: 1rem;
-      }
-      .card {
-        background: var(--panel);
-        border: 1px solid var(--border);
-        border-radius: 20px;
-        padding: 1.25rem;
-        box-shadow: var(--shadow);
-      }
-      .span-4 {
-        grid-column: span 4;
-      }
-      .span-5 {
-        grid-column: span 5;
-      }
-      .span-6 {
-        grid-column: span 6;
-      }
-      .span-7 {
-        grid-column: span 7;
-      }
-      .span-12 {
-        grid-column: span 12;
-      }
-      .btn {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.45rem;
-        background: var(--accent);
-        color: white !important;
-        border: 0;
-        border-radius: 999px;
-        padding: 0.75rem 1rem;
-        font-weight: 800;
-        text-decoration: none;
-        cursor: pointer;
-      }
-      .btn.secondary {
-        background: #eaf1ff;
-        color: var(--accent) !important;
-      }
-      .btn:hover {
-        text-decoration: none;
-        filter: brightness(0.96);
-      }
-      .eq {
-        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-        background: #0f172a;
-        color: #e2e8f0;
-        padding: 1rem;
-        border-radius: 16px;
-        overflow: auto;
-        margin: 0.8rem 0;
-      }
-      .pill {
-        display: inline-block;
-        border: 1px solid var(--border);
-        background: #f8fbff;
-        border-radius: 999px;
-        padding: 0.25rem 0.6rem;
-        margin: 0.15rem;
-        color: #334155;
-        font-size: 0.92rem;
-      }
-      .note {
-        border-left: 4px solid var(--accent2);
-        background: #ecfdf5;
-        padding: 1rem;
-        border-radius: 12px;
-        color: #134e4a;
-      }
-      .warn {
-        border-left: 4px solid var(--warning);
-        background: #fffbeb;
-        padding: 1rem;
-        border-radius: 12px;
-        color: #78350f;
-      }
-      .small {
-        font-size: 0.9rem;
-        color: var(--muted);
-      }
-      .controls {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 1rem;
-      }
-      .control {
-        background: #f8fbff;
-        border: 1px solid var(--border);
-        border-radius: 16px;
-        padding: 1rem;
-      }
-      .control label {
-        font-weight: 800;
-        display: flex;
-        justify-content: space-between;
-        gap: 0.5rem;
-      }
-      .control input[type='range'] {
-        width: 100%;
-        margin: 0.7rem 0;
-      }
-      .control input[type='number'] {
-        width: 100%;
-        padding: 0.55rem;
-        border: 1px solid var(--border);
-        border-radius: 10px;
-      }
-      .value {
-        font-weight: 900;
-        color: var(--accent);
-      }
-      .metrics {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 1rem;
-      }
-      .metric {
-        background: #fff;
-        border: 1px solid var(--border);
-        border-radius: 16px;
-        padding: 1rem;
-      }
-      .metric .num {
-        font-size: 1.55rem;
-        font-weight: 900;
-        color: #111827;
-      }
-      .metric .lbl {
-        color: var(--muted);
-        font-size: 0.86rem;
-      }
-      .plot-wrap {
-        background: #fff;
-        border: 1px solid var(--border);
-        border-radius: 20px;
-        box-shadow: var(--shadow);
-        padding: 1rem;
-      }
-      .plot {
-        width: 100%;
-        height: 620px;
-      }
-      .legend {
-        display: flex;
-        gap: 1rem;
-        flex-wrap: wrap;
-        margin-top: 0.5rem;
-      }
-      .sw {
-        width: 14px;
-        height: 14px;
-        border-radius: 4px;
-        display: inline-block;
-        margin-right: 0.35rem;
-        vertical-align: -2px;
-      }
-      .footer {
-        border-top: 1px solid var(--border);
-        color: var(--muted);
-        padding: 2rem 1rem;
-        margin-top: 2rem;
-      }
-      .table {
-        width: 100%;
-        border-collapse: collapse;
-      }
-      .table th,
-      .table td {
-        border-bottom: 1px solid var(--border);
-        padding: 0.6rem;
-        text-align: left;
-      }
-      .table th {
-        color: #334155;
-      }
-      @media (max-width: 900px) {
-        .hero-grid,
-        .controls,
-        .metrics {
-          grid-template-columns: 1fr;
-        }
-        .span-4,
-        .span-5,
-        .span-6,
-        .span-7 {
-          grid-column: span 12;
-        }
-        .plot {
-          height: 680px;
-        }
-        .nav-inner {
-          align-items: flex-start;
-          flex-direction: column;
-        }
-      }
-    </style>
+    <meta
+      name="description"
+      content="Change compliance and resistance in a passive breath, then explore volume and pressure control."
+    />
+    <meta name="author" content="Julian Landaw" />
+    <title>Respiratory mechanics · Physio</title>
+    <link rel="stylesheet" href="../assets/css/design.css" />
+    <link rel="stylesheet" href="../assets/css/site.css" />
+    <script src="../assets/js/theme.js"></script>
   </head>
-  <body>
-    <nav class="nav">
-      <div class="nav-inner">
-        <a class="brand" href="../index.html" aria-label="Physio home"
-          ><span class="logo"></span><span>Physio home</span></a
+  <body class="lesson">
+    <header>
+      <a class="brand" href="../index.html" aria-label="Physio home"
+        ><svg
+          viewBox="0 0 40 40"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="3.5"
+          stroke-linecap="round"
         >
-        <div class="nav-links">
-          <a href="#model">Model</a><a href="#volume-control">Volume Control</a
-          ><a href="#pressure-control">Pressure Control</a
-          ><a href="ventilator_simulator.html">Ventilator simulator</a>
-        </div>
-      </div>
-    </nav>
-    <header class="hero">
-      <div class="container hero-grid">
-        <div>
-          <div class="eyebrow">Single-compartment respiratory mechanics</div>
-          <h1>Pressure, flow, resistance, and compliance — all on one page.</h1>
-          <p class="lead">
-            This module treats the respiratory system as a compliant compartment connected to a
-            resistive airway. It is intentionally simple, but it captures the core bedside
-            relationships that distinguish volume-control and pressure-control ventilation.
-          </p>
-          <p>
-            <a class="btn" href="ventilator_simulator.html">Open ventilator simulator</a>
-          </p>
-        </div>
-        <div class="card">
-          <h3>Key variables</h3>
-          <span class="pill">P<sub>aw</sub>: airway pressure</span
-          ><span class="pill">PEEP: baseline pressure</span
-          ><span class="pill">V: volume above FRC</span><span class="pill">V̇: flow</span
-          ><span class="pill">R: resistance</span><span class="pill">C: compliance</span>
-          <p class="small">
-            The simulators show airway pressure, flow, and volume over time and report
-            inspired/expired tidal volume, peak pressure, plateau pressure, mean airway pressure,
-            and intrinsic PEEP.
-          </p>
-        </div>
-      </div>
+          <path d="M4 21C4 9 14 3 23 5C34 7 37 21 29 26C22 31 13 26 15 19" />
+          <path d="M36 19C36 31 26 37 17 35C6 33 3 19 11 14C18 9 27 14 25 21" /></svg
+        >Physio</a
+      >
+      <button class="navbar-toggler" type="button" aria-controls="navbarNav" aria-expanded="false">
+        Menu
+      </button>
+      <nav id="navbarNav" aria-label="Main">
+        <a href="../index.html#simulators">Simulators</a
+        ><a href="../Respiratory/respiratory.html" aria-current="page">Respiratory</a
+        ><a href="../Pharmacology/pharmacology.html">Pharmacology</a>
+      </nav>
+      <button
+        type="button"
+        class="theme-switch"
+        data-theme-switch
+        aria-label="Dark mode"
+        aria-pressed="false"
+      >
+        <svg
+          width="19"
+          height="19"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linejoin="round"
+        >
+          <path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z" />
+        </svg>
+      </button>
     </header>
-    <main class="container">
-      <section id="model" class="grid">
-        <div class="card span-7">
-          <h2>The model</h2>
-          <p>The elementary equation of motion for a passive lung is:</p>
-          <div class="eq">P<sub>aw</sub> = PEEP + V/C + R · V̇</div>
-          <p>The pressure measured at the airway opening is the sum of three parts:</p>
-          <ul>
-            <li><strong>Baseline pressure</strong>, PEEP.</li>
-            <li>
-              <strong>Elastic pressure</strong>, V/C, which rises as the lung fills and is larger
-              when compliance is low.
-            </li>
-            <li>
-              <strong>Resistive pressure</strong>, R · V̇, which appears only when flow is present
-              and grows with airway resistance.
-            </li>
-          </ul>
+    <div class="rule"></div>
+    <main>
+      <section class="hero" id="model">
+        <div class="intro">
+          <div class="kicker">Respiratory mechanics · 01</div>
+          <h1>What sets the <em>pressure?</em></h1>
           <p>
-            During a pause/hold, flow is zero, so the resistive term disappears. That is why plateau
-            pressure estimates elastic recoil pressure, while peak inspiratory pressure includes
-            both elastic and resistive components.
+            Imagine filling a balloon through a narrow tube. The tube resists flow. The balloon
+            resists stretching. Change each one and watch what happens when flow stops.
           </p>
+          <a class="cta" href="ventilator_simulator.html"
+            >Open ventilator simulator <span aria-hidden="true">→</span></a
+          >
         </div>
-        <div class="card span-5">
-          <h2>Time constant</h2>
-          <p>
-            The product <strong>τ = R · C</strong> determines how quickly the compartment fills or
-            empties after a pressure step.
-          </p>
-          <div class="eq">V(t) → C · ΔP with time constant τ = R · C</div>
-          <p class="note">
-            After roughly 3 time constants, about 95% of a pressure-driven volume change has
-            occurred. Short expiratory time or a long time constant can leave residual volume at
-            end-expiration, producing intrinsic PEEP.
-          </p>
-        </div>
-      </section>
-      <section id="volume-control" class="grid" style="margin-top: 1rem">
-        <div class="card span-6">
-          <h2>Volume-control ventilation</h2>
-          <p>
-            In volume control, the ventilator targets a <strong>set tidal volume</strong>. In this
-            teaching model, inspiration is delivered with constant flow, optionally followed by an
-            inspiratory hold.
-          </p>
-          <div class="eq">V̇<sub>insp</sub> = VT / T<sub>flow</sub></div>
-          <p>
-            Because flow is prescribed, volume increases linearly during the flow phase. Airway
-            pressure is whatever pressure is required to push that flow through the resistance and
-            stretch the lung:
-          </p>
-          <div class="eq">P<sub>aw</sub> = PEEP + V/C + R · V̇<sub>insp</sub></div>
-          <p class="warn">
-            <strong>Teaching point:</strong> Raising resistance increases peak pressure without
-            changing plateau pressure much; lowering compliance raises both peak and plateau
-            pressure.
-          </p>
-          <p>
-            <a class="btn" href="ventilator_simulator.html?mode=vcv">Try volume control</a>
-          </p>
-        </div>
-        <div class="card span-6" id="pressure-control">
-          <h2>Pressure-control ventilation</h2>
-          <p>
-            In pressure control, the ventilator targets an inspiratory pressure. Flow is not set
-            directly; it decelerates as alveolar pressure approaches the applied airway pressure.
-          </p>
-          <div class="eq">dV/dt = (P<sub>drive</sub> − V/C) / R</div>
-          <p>
-            The delivered tidal volume depends on driving pressure, inspiratory time, resistance,
-            compliance, and how much residual volume remains at the start of inspiration.
-          </p>
-          <p class="warn">
-            <strong>Teaching point:</strong> Increasing inspiratory pressure or compliance increases
-            tidal volume; increasing resistance can reduce delivered volume if inspiratory time is
-            too short.
-          </p>
-          <p>
-            <a class="btn secondary" href="ventilator_simulator.html?mode=pcv"
-              >Try pressure control</a
-            >
-          </p>
+        <div class="figure" id="breath">
+          <div class="kicker">One passive breath · Volume control</div>
+          <h2>Deliver 500 mL in one second, then hold</h2>
+          <svg
+            viewBox="0 0 364 141"
+            role="img"
+            aria-label="Pressure rises during constant flow and drops to the plateau during the hold. The tube represents resistance and the balloon represents compliance."
+          >
+            <g fill="none" stroke="#91ead6" stroke-linecap="round">
+              <path d="M22 17V119H234" stroke="#ffffff60" />
+              <path d="M155 15V119" stroke-dasharray="3 4" stroke="#ffffff60" />
+              <path id="pressureTrace" stroke-width="3" />
+              <path d="M264 60H289" stroke="#9fc9ff" id="tube" />
+              <ellipse id="balloon" cx="314" cy="60" rx="24" ry="32" fill="#91ead625" />
+            </g>
+            <g fill="#d2e5e8" font-size="12" text-anchor="middle">
+              <text x="82" y="12">Flow</text>
+              <text x="194" y="12">Hold</text>
+              <text x="8" y="31">50</text>
+              <text x="8" y="119">0</text>
+              <text x="128" y="136">Airway pressure (cmH₂O)</text>
+              <text x="276" y="112">R</text>
+              <text x="314" y="112">C</text>
+            </g>
+          </svg>
+          <label for="resistance">Resistance <output id="rValue"></output></label
+          ><input id="resistance" type="range" min="5" max="40" value="10" />
+          <label for="compliance">Compliance <output id="cValue"></output></label
+          ><input id="compliance" type="range" min="20" max="100" value="50" step="5" />
+          <div class="readout" aria-live="polite">
+            <span>Peak <strong id="peak"></strong></span
+            ><span>Plateau <strong id="plateau"></strong></span
+            ><span>τ <strong id="tau"></strong></span>
+          </div>
         </div>
       </section>
-      <section class="card" style="margin-top: 1rem">
-        <h2>How to use the simulator</h2>
-        <ol>
-          <li>
-            Start with the teaching defaults of 12 breaths/min and I:E 2:1. Under Breath timing,
-            change I:E to 1:2. Expiration increases from 1.67 to 3.33 seconds at the same rate.
-          </li>
-          <li>
-            For obstructive physiology, increase resistance and shorten expiratory time to see air
-            trapping and intrinsic PEEP.
-          </li>
-          <li>
-            For restrictive physiology, reduce compliance and observe the rise in plateau pressure
-            for a given volume, or the fall in delivered volume for a given pressure.
-          </li>
-        </ol>
-        <p class="small">
-          These are educational models, not clinical ventilator calculators. Real ventilators,
-          leaks, patient effort, nonlinear mechanics, recruitment, and humidified gas dynamics are
-          not modeled.
-        </p>
+      <section class="reading">
+        <div>
+          <h2>Why the pressure drops</h2>
+          <p>
+            Turn up resistance while keeping compliance fixed. Peak pressure rises, but the plateau
+            stays put. During the hold, flow stops and the pressure needed to overcome resistance
+            disappears.
+          </p>
+        </div>
+        <div>
+          <details>
+            <summary>Equation of motion for a passive lung</summary>
+            <div class="eq">P<sub>aw</sub> = PEEP + V/C + R · V̇</div>
+            <p>
+              Airway pressure combines the baseline pressure (PEEP), elastic pressure (volume above
+              baseline divided by compliance) and resistive pressure (resistance times flow).
+            </p>
+            <p>
+              In this example, PEEP is 5 cmH₂O and flow is 0.5 L/s before the hold. Compliance is
+              the inverse of elastance. Lower compliance means more pressure is needed for the same
+              volume.
+            </p>
+          </details>
+          <details>
+            <summary>How quickly does the lung fill or empty?</summary>
+            <div class="eq">τ = R · C</div>
+            <p>
+              Use compliance in L/cmH₂O to get the time constant in seconds. Following a pressure
+              step, volume approaches C · ΔP. About 95% of the change occurs in three time
+              constants. A long time constant or short exhalation can leave residual volume and
+              intrinsic PEEP.
+            </p>
+          </details>
+        </div>
+      </section>
+      <section class="reading">
+        <div id="volume-control">
+          <div class="kicker">Respiratory mechanics · 02</div>
+          <h2>Set the volume</h2>
+          <p>
+            In volume control, constant flow fills the lung at a steady rate. Lower compliance and
+            watch both peak and plateau pressure rise for the same tidal volume.
+          </p>
+          <details>
+            <summary>Volume-control equation</summary>
+            <div class="eq">V̇<sub>insp</sub> = V<sub>T</sub> / T<sub>flow</sub></div>
+            <p>
+              Tidal volume divided by flow time gives the inspiratory flow. Substitute this into the
+              equation of motion to find the airway pressure during inspiration.
+            </p>
+          </details>
+          <a class="link" href="ventilator_simulator.html?mode=vcv">Try volume control →</a>
+        </div>
+        <div id="pressure-control">
+          <div class="kicker">Respiratory mechanics · 03</div>
+          <h2>Set the pressure</h2>
+          <p>
+            In pressure control, flow slows as alveolar pressure approaches the applied pressure.
+            Increase resistance and watch how much volume arrives before inspiration ends.
+          </p>
+          <details>
+            <summary>Pressure-control equation</summary>
+            <div class="eq">dV/dt = (P<sub>drive</sub> − V/C) / R</div>
+            <p>
+              Driving pressure, resistance, compliance, inspiratory time and the volume remaining at
+              the start of inspiration all affect tidal volume.
+            </p>
+          </details>
+          <a class="link" href="ventilator_simulator.html?mode=pcv">Try pressure control →</a>
+        </div>
+      </section>
+      <section class="reading">
+        <div><h2>Give the breath more time</h2></div>
+        <div>
+          <p>
+            Start at 12 breaths per minute. Under Breath timing, change I:E from 2:1 to 1:2.
+            Expiration increases from 1.67 to 3.33 seconds. Compare end-expiratory flow and
+            intrinsic PEEP, then repeat with higher resistance.
+          </p>
+          <a class="link" href="ventilator_simulator.html">Compare breaths in the simulator →</a>
+        </div>
       </section>
     </main>
-    <footer class="footer">
-      <div class="container small">
-        Copyright
-        <script>
-          document.write(new Date().getFullYear());
-        </script>
-        © Julian Landaw. Educational use only.
-      </div>
+    <div class="rule"></div>
+    <footer>
+      <span>© Julian W. Landaw, MD, PhD</span
+      ><span>For education only. Use fictional inputs. Presets are unverified.</span>
     </footer>
+    <script src="../assets/js/navigation.js"></script>
+    <script src="../assets/js/lessons.js"></script>
   </body>
 </html>

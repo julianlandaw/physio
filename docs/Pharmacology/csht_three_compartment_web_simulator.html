@@ -7,464 +7,150 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Compact Three-Compartment CSHT Simulator</title>
-    <style>
-      :root {
-        --bg: #edf3f8;
-        --card: #fff;
-        --ink: #14213d;
-        --muted: #65748b;
-        --line: #dbe5ee;
-        --accent: #1677b8;
-        --accent-dark: #0d5f98;
-        --accent-pale: #e4f3fb;
-        --navy: #19345b;
-        --shadow: 0 10px 24px rgba(31, 63, 96, 0.08);
-      }
-      * {
-        box-sizing: border-box;
-      }
-      html,
-      body {
-        height: 100%;
-        margin: 0;
-        overflow: hidden;
-      }
-      body {
-        font-family:
-          Inter,
-          ui-sans-serif,
-          system-ui,
-          -apple-system,
-          BlinkMacSystemFont,
-          'Segoe UI',
-          sans-serif;
-        background: linear-gradient(135deg, #f5f9fc 0%, var(--bg) 56%, #e8f1f7 100%);
-        color: var(--ink);
-        font-size: 14px;
-      }
-      header {
-        height: 66px;
-        padding: 11px 20px;
-        border-bottom: 1px solid rgba(201, 216, 230, 0.85);
-        background: rgba(255, 255, 255, 0.9);
-        box-shadow: 0 2px 12px rgba(31, 63, 96, 0.04);
-        display: flex;
-        flex-direction: column;
-        align-items: flex-start;
-        justify-content: center;
-      }
-      h1 {
-        font-size: 1.14rem;
-        letter-spacing: -0.02em;
-        line-height: 1.2;
-        margin: 0 0 3px;
-        color: var(--navy);
-      }
-      header p {
-        font-size: 0.76rem;
-        margin: 0;
-        color: var(--muted);
-        letter-spacing: 0.005em;
-      }
-      main {
-        height: calc(100vh - 66px);
-        display: grid;
-        grid-template-columns: 312px 1fr;
-        gap: 14px;
-        padding: 14px 16px;
-        overflow: hidden;
-      }
-      .card {
-        background: rgba(255, 255, 255, 0.94);
-        border: 1px solid rgba(211, 223, 234, 0.92);
-        border-radius: 15px;
-        padding: 13px;
-        box-shadow: var(--shadow);
-      }
-      .controls {
-        overflow: hidden;
-      }
-      .controls h2,
-      .plot h2 {
-        font-size: 0.77rem;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: var(--navy);
-        margin: 0 0 10px;
-        font-weight: 750;
-      }
-      .controls h2 {
-        display: flex;
-        align-items: center;
-        gap: 7px;
-      }
-      .controls h2::before {
-        content: '';
-        width: 7px;
-        height: 7px;
-        background: var(--accent);
-        border-radius: 50%;
-        box-shadow: 0 0 0 4px var(--accent-pale);
-      }
-      .grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 8px 9px;
-      }
-      label {
-        display: block;
-        font-size: 0.65rem;
-        font-weight: 700;
-        letter-spacing: 0.025em;
-        text-transform: uppercase;
-        color: #5d6c82;
-        margin: 0 0 4px;
-      }
-      input,
-      select {
-        width: 100%;
-        height: 29px;
-        padding: 5px 7px;
-        border: 1px solid #cfdce8;
-        border-radius: 7px;
-        background: #fbfdff;
-        color: var(--ink);
-        font:
-          600 0.77rem/1 Inter,
-          ui-sans-serif,
-          system-ui,
-          sans-serif;
-        transition:
-          border-color 0.15s,
-          box-shadow 0.15s,
-          background 0.15s;
-      }
-      input:hover,
-      select:hover {
-        border-color: #a6c6dc;
-        background: #fff;
-      }
-      input:focus,
-      select:focus {
-        outline: 0;
-        border-color: var(--accent);
-        background: #fff;
-        box-shadow: 0 0 0 3px rgba(22, 119, 184, 0.14);
-      }
-      .full {
-        grid-column: 1/-1;
-      }
-      button {
-        border: 0;
-        border-radius: 8px;
-        padding: 7px 9px;
-        font:
-          700 0.73rem/1 Inter,
-          ui-sans-serif,
-          system-ui,
-          sans-serif;
-        letter-spacing: 0.01em;
-        cursor: pointer;
-        transition:
-          transform 0.15s,
-          box-shadow 0.15s,
-          background 0.15s;
-      }
-      button:not(:disabled):hover {
-        transform: translateY(-1px);
-      }
-      button:not(:disabled):active {
-        transform: translateY(0);
-      }
-      .primary {
-        background: linear-gradient(135deg, var(--accent), #1688c7);
-        color: #fff;
-        width: 100%;
-        margin-top: 11px;
-        box-shadow: 0 5px 11px rgba(22, 119, 184, 0.24);
-      }
-      .primary:hover {
-        background: linear-gradient(135deg, var(--accent-dark), var(--accent));
-      }
-      .secondary {
-        background: #edf5fa;
-        color: #17679b;
-        margin: 7px 4px 0 0;
-        border: 1px solid #d9eaf5;
-      }
-      .secondary:hover {
-        background: #dff0fa;
-      }
-      .secondary:disabled {
-        opacity: 0.5;
-        cursor: not-allowed;
-      }
-      .status {
-        font-size: 0.71rem;
-        color: var(--muted);
-        min-height: 1.1em;
-        margin-top: 7px;
-      }
-      .presetdetails {
-        font-size: 0.68rem;
-        color: var(--muted);
-        line-height: 1.35;
-        margin-top: 4px;
-      }
-      .note {
-        font-size: 0.67rem;
-        color: var(--muted);
-        line-height: 1.35;
-        margin: 0.6rem 0 0;
-        padding-top: 0.55rem;
-        border-top: 1px solid #e8eff5;
-      }
-      .plots {
-        height: 100%;
-        width: min(100%, 960px);
-        justify-self: center;
-        display: grid;
-        grid-template-rows: minmax(0, 1.12fr) minmax(0, 0.88fr);
-        gap: 14px;
-        overflow: hidden;
-      }
-      .plot {
-        min-height: 0;
-        overflow: hidden;
-        display: flex;
-        flex-direction: column;
-        padding: 13px;
-      }
-      .plot h2 {
-        margin: 0 0 9px;
-        padding-left: 10px;
-        border-left: 3px solid var(--accent);
-      }
-      .plot canvas {
-        flex: 1;
-        min-height: 0;
-        width: 100%;
-        height: 100%;
-        display: block;
-        border: 1px solid #dae6ef;
-        border-radius: 10px;
-        background: linear-gradient(180deg, #fff, #fbfdff);
-      }
-      .downloads {
-        display: flex;
-        flex-wrap: wrap;
-      }
-      .tablebox {
-        position: absolute;
-        right: 18px;
-        bottom: 18px;
-        width: min(980px, calc(100vw - 350px));
-        max-height: 42vh;
-        overflow: auto;
-        background: #fff;
-        border: 1px solid #d5e2ec;
-        border-radius: 13px;
-        padding: 12px;
-        box-shadow: 0 16px 38px rgba(24, 54, 83, 0.2);
-        display: none;
-      }
-      .tablebox.show {
-        display: block;
-      }
-      table {
-        width: 100%;
-        border-collapse: collapse;
-        font-size: 0.72rem;
-      }
-      th,
-      td {
-        border-bottom: 1px solid #e7eef4;
-        padding: 5px 6px;
-        text-align: right;
-        white-space: nowrap;
-      }
-      th {
-        background: #f3f8fb;
-        color: #456077;
-        font-size: 0.67rem;
-        letter-spacing: 0.03em;
-        text-transform: uppercase;
-      }
-      th:first-child,
-      td:first-child {
-        text-align: left;
-      }
-      .close {
-        float: right;
-        background: #fff0ef;
-        color: #ad423a;
-      }
-      @media (max-width: 900px) {
-        header {
-          padding: 9px 13px;
-        }
-        main {
-          grid-template-columns: 264px 1fr;
-          gap: 10px;
-          padding: 10px;
-        }
-        .grid {
-          gap: 6px;
-        }
-        .plots {
-          width: 100%;
-        }
-        .tablebox {
-          width: calc(100vw - 294px);
-        }
-      }
-      .controls {
-        overflow: auto;
-      }
-      header {
-        height: 86px;
-      }
-      main {
-        height: calc(100vh - 86px);
-      }
-      header a {
-        color: var(--accent);
-        font-size: 0.75rem;
-      }
-      button:focus-visible {
-        outline: 3px solid var(--accent);
-        outline-offset: 2px;
-      }
-      @media (max-width: 760px) {
-        html,
-        body {
-          height: auto;
-          overflow: auto;
-        }
-        header {
-          height: auto;
-          min-height: 90px;
-          padding: 14px;
-          gap: 5px;
-        }
-        header h1 {
-          font-size: 1rem;
-        }
-        main {
-          height: auto;
-          display: flex;
-          flex-direction: column;
-          overflow: visible;
-          padding: 12px;
-          gap: 14px;
-        }
-        .controls {
-          overflow: visible;
-        }
-        .grid {
-          gap: 10px;
-        }
-        label {
-          font-size: 0.72rem;
-        }
-        input,
-        select {
-          height: 40px;
-          font-size: 0.9rem;
-        }
-        button {
-          min-height: 40px;
-          font-size: 0.8rem;
-        }
-        .plots {
-          height: auto;
-          overflow: visible;
-          display: grid;
-          grid-template-rows: none;
-          width: 100%;
-          gap: 14px;
-        }
-        .plot {
-          height: 340px;
-          padding: 10px;
-          min-width: 0;
-        }
-        .plot canvas {
-          height: 285px;
-          min-height: 0;
-          flex: 1;
-        }
-        .tablebox {
-          position: relative;
-          right: auto;
-          bottom: auto;
-          width: calc(100% - 24px);
-          margin: 12px;
-          max-height: 65vh;
-          scroll-margin-top: 12px;
-        }
-      }
-    </style>
+    <meta
+      name="description"
+      content="Compare context-sensitive half-times and other decrements after short and long infusions in a three-compartment teaching model."
+    />
+    <meta name="author" content="Julian Landaw" />
+    <title>Context-sensitive half-time · Physio</title>
+    <link rel="stylesheet" href="../assets/css/csht.css" />
+    <link rel="stylesheet" href="../assets/css/design.css" />
+    <script src="../assets/js/theme.js"></script>
   </head>
   <body>
+    <nav class="sim-nav" aria-label="Breadcrumb">
+      <a class="physio" href="../index.html" aria-label="Physio home"
+        ><svg
+          viewBox="0 0 40 40"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="3.5"
+          stroke-linecap="round"
+        >
+          <path d="M4 21C4 9 14 3 23 5C34 7 37 21 29 26C22 31 13 26 15 19" />
+          <path d="M36 19C36 31 26 37 17 35C6 33 3 19 11 14C18 9 27 14 25 21" /></svg
+        >Physio</a
+      ><a class="subject" href="pharmacology.html">Pharmacology</a
+      ><button
+        type="button"
+        class="theme-switch"
+        data-theme-switch
+        aria-label="Dark mode"
+        aria-pressed="false"
+      >
+        <svg
+          width="19"
+          height="19"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linejoin="round"
+        >
+          <path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z" />
+        </svg>
+      </button>
+    </nav>
     <header>
-      <a href="pharmacology.html">← Pharmacology</a>
-      <h1>Three-Compartment Context-Sensitive Decrement Simulator</h1>
+      <h1>Context-sensitive half&#8209;time</h1>
       <p>
-        Illustrative presets with unverified parameters. For teaching only. Rates k are per minute.
-        A constant infusion rate (amount/min) scales out of fractional loss. The 50% curve is always
-        included. <a href="parameter_audit.csv">Parameter audit (CSV)</a>
+        After a constant infusion stops, how long does plasma concentration take to fall by half?
       </p>
     </header>
     <main>
       <section class="card controls">
-        <h2>Inputs</h2>
+        <h2>Infusion settings</h2>
         <div class="grid">
           <div class="full">
-            <label>Drug preset</label
+            <label for="drugPreset">Drug preset</label
             ><select id="drugPreset">
               <option value="">Custom / manual entry</option>
             </select>
           </div>
-          <div><label>k10</label><input id="k10" type="number" step="0.001" value="0.20" /></div>
-          <div><label>k12</label><input id="k12" type="number" step="0.001" value="0.60" /></div>
-          <div><label>k21</label><input id="k21" type="number" step="0.001" value="0.30" /></div>
-          <div><label>k13</label><input id="k13" type="number" step="0.001" value="0.15" /></div>
-          <div><label>k31</label><input id="k31" type="number" step="0.001" value="0.04" /></div>
-          <div><label>Rate</label><input id="rate" type="number" step="0.01" value="1.0" /></div>
-          <div><label>T min</label><input id="tmin" type="number" step="0.01" value="0.25" /></div>
-          <div><label>T max</label><input id="tmax" type="number" step="1" value="300" /></div>
-          <div><label>T points</label><input id="npoints" type="number" step="1" value="90" /></div>
           <div>
-            <label>Tau points</label><input id="taupoints" type="number" step="1" value="130" />
+            <label for="tmin">Shortest (min)</label
+            ><input id="tmin" type="number" step="0.01" value="0.25" />
           </div>
           <div>
-            <label>Loss step %</label><input id="lossstep" type="number" step="1" value="5" />
-          </div>
-          <div>
-            <label>Max loss %</label><input id="maxloss" type="number" step="1" value="95" />
-          </div>
-          <div>
-            <label>Y scale</label
-            ><select id="yscale">
-              <option value="linear">linear</option>
-              <option value="log" selected>log</option>
-            </select>
-          </div>
-          <div>
-            <label>Colors</label
-            ><select id="cmap">
-              <option value="coolwarm" selected>blue-white-red</option>
-              <option value="bluered">blue-red</option>
-              <option value="viridis">viridis</option>
-              <option value="gray">gray</option>
-            </select>
+            <label for="tmax">Longest (min)</label
+            ><input id="tmax" type="number" step="1" value="300" />
           </div>
         </div>
-        <button class="primary" id="runBtn">Compute</button>
+        <details>
+          <summary>Rate constants and infusion</summary>
+          <div class="grid">
+            <div>
+              <label for="k10">k10</label><input id="k10" type="number" step="0.001" value="0.20" />
+            </div>
+            <div>
+              <label for="k12">k12</label><input id="k12" type="number" step="0.001" value="0.60" />
+            </div>
+            <div>
+              <label for="k21">k21</label><input id="k21" type="number" step="0.001" value="0.30" />
+            </div>
+            <div>
+              <label for="k13">k13</label><input id="k13" type="number" step="0.001" value="0.15" />
+            </div>
+            <div>
+              <label for="k31">k31</label><input id="k31" type="number" step="0.001" value="0.04" />
+            </div>
+            <div>
+              <label for="rate">Rate</label
+              ><input id="rate" type="number" step="0.01" value="1.0" />
+            </div>
+          </div>
+          <p>
+            Transfer and elimination constants are in min⁻¹. The infusion rate (amount/min) scales
+            out of fractional loss.
+          </p>
+        </details>
+        <details>
+          <summary>Sampling and display</summary>
+          <div class="grid">
+            <div>
+              <label for="npoints">Durations</label
+              ><input id="npoints" type="number" step="1" value="90" />
+            </div>
+            <div>
+              <label for="taupoints">Time samples</label
+              ><input id="taupoints" type="number" step="1" value="130" />
+            </div>
+            <div>
+              <label for="lossstep">Loss step (%)</label
+              ><input id="lossstep" type="number" step="1" value="5" />
+            </div>
+            <div>
+              <label for="maxloss">Max loss (%)</label
+              ><input id="maxloss" type="number" step="1" value="95" />
+            </div>
+            <div>
+              <label for="yscale">Heat map scale</label
+              ><select id="yscale">
+                <option value="linear">linear</option>
+                <option value="log" selected>log</option>
+              </select>
+            </div>
+            <div>
+              <label for="cmap">Colors</label
+              ><select id="cmap">
+                <option value="coolwarm" selected>blue-white-red</option>
+                <option value="bluered">blue-red</option>
+                <option value="viridis">viridis</option>
+                <option value="gray">gray</option>
+              </select>
+            </div>
+          </div>
+          <p>
+            More duration and time samples smooth the charts and increase computation time. The 50%
+            curve is always included.
+          </p>
+        </details>
+        <button class="primary" id="runBtn">Compute curves</button>
         <div role="status" id="status" class="status"></div>
         <div id="presetDetails" class="presetdetails"></div>
+        <a class="jump" href="#results">View results ↓</a>
         <div class="downloads">
           <button class="secondary" id="downloadTimes" disabled>Times CSV</button
           ><button class="secondary" id="downloadSurface" disabled>Surface CSV</button
@@ -472,18 +158,60 @@
           ><button class="secondary" id="showTable" disabled>Table</button>
         </div>
         <p class="note">
-          Raising T/tau points smooths plots but may slow the browser. Scroll below the inputs to
-          view charts on a small screen.
+          For education only. Preset parameters are unverified.
+          <a href="parameter_audit.csv">Parameter audit (CSV)</a>
         </p>
       </section>
-      <section class="plots">
-        <div class="card plot">
-          <h2>Fraction-lost heat map</h2>
-          <canvas id="heatmap" width="860" height="390"></canvas>
+      <section class="plots" id="results">
+        <div class="card inspector">
+          <div class="reading">
+            <label for="inspectDuration"
+              >Infusion duration <strong id="durationLabel">—</strong></label
+            >
+            <output for="inspectDuration" id="halfLabel">Time to 50% <strong>—</strong></output>
+          </div>
+          <input id="inspectDuration" type="range" step="any" disabled />
+          <div class="actions">
+            <button data-duration="15" disabled>15 min</button
+            ><button data-duration="60" disabled>1 hr</button
+            ><button data-duration="240" disabled>4 hr</button
+            ><button id="pin" disabled>Pin result</button
+            ><button id="clearPin" hidden>Clear</button>
+          </div>
+          <p id="pinned" role="status" hidden></p>
         </div>
         <div class="card plot">
-          <h2>Context-sensitive decrement curves</h2>
-          <canvas id="curves" width="860" height="300"></canvas>
+          <div class="plot-header">
+            <h2>Time to reach each decrement</h2>
+            <label class="show-all"
+              ><input type="checkbox" id="allCurves" /> Show all loss levels</label
+            >
+          </div>
+          <p>
+            Compare 15 minutes with 4 hours. The bold curve shows 50% loss. Tap either chart to move
+            the marker.
+          </p>
+          <div class="surface">
+            <canvas
+              id="curves"
+              aria-label="Minutes to each loss percentage by infusion duration"
+            ></canvas
+            ><i hidden></i>
+          </div>
+        </div>
+        <div class="card plot">
+          <h2>Fraction lost after stopping</h2>
+          <p>
+            Read upward at the selected duration. Color shows the percentage lost at each time after
+            stopping.
+          </p>
+          <div class="surface">
+            <canvas
+              id="heatmap"
+              aria-label="Percentage lost by duration and time after stopping"
+            ></canvas
+            ><i hidden></i>
+          </div>
         </div>
       </section>
     </main>
@@ -494,448 +222,6 @@
     </div>
     <script src="../assets/js/csht_engine.js"></script>
     <script src="../assets/js/drug_registry.js"></script>
-    <script>
-      'use strict';
-      const DRUG_PRESETS = PHYSIO_DRUG_REGISTRY.drugs.map((d) => ({
-        drug: d.id,
-        ...d.microconstants,
-        V1_mL_per_kg: d.pk.Vd1,
-        'ke0_min^-1': d.pk.ke0,
-      }));
-      function prettyDrugName(s) {
-        return PHYSIO_DRUG_REGISTRY.drugs.find((d) => d.id === s)?.label || s;
-      }
-      function setInputValue(id, value) {
-        const el = document.getElementById(id);
-        if (el && value !== null && value !== undefined && Number.isFinite(Number(value)))
-          el.value = Number(value)
-            .toPrecision(10)
-            .replace(/(?:\.0+|(?:(\.\d*?)0+))$/, '$1');
-      }
-      function populateDrugDropdown() {
-        const sel = document.getElementById('drugPreset');
-        if (!sel) return;
-        DRUG_PRESETS.forEach((d, i) => {
-          const opt = document.createElement('option');
-          opt.value = String(i);
-          opt.textContent = prettyDrugName(d.drug);
-          sel.appendChild(opt);
-        });
-      }
-      function applyDrugPreset(index) {
-        const details = document.getElementById('presetDetails');
-        if (index === '' || index === null || index === undefined) {
-          if (details) details.textContent = '';
-          return;
-        }
-        const d = DRUG_PRESETS[Number(index)];
-        if (!d) return;
-        ['k10', 'k12', 'k21', 'k13', 'k31'].forEach((k) => setInputValue(k, d[k]));
-        const extra = [];
-        if (d.V1_mL_per_kg !== null && d.V1_mL_per_kg !== undefined)
-          extra.push(`V1 ${Number(d.V1_mL_per_kg).toPrecision(6)} mL/kg`);
-        if (d['ke0_min^-1'] !== null && d['ke0_min^-1'] !== undefined)
-          extra.push(`ke0 ${Number(d['ke0_min^-1']).toPrecision(6)} min⁻¹`);
-        if (details)
-          details.textContent = `Loaded ${prettyDrugName(d.drug)} preset${extra.length ? ' — ' + extra.join('; ') : ''}.`;
-        const st = document.getElementById('status');
-        if (st) st.textContent = 'Preset loaded. Click Compute to update plots.';
-      }
-
-      let lastResult = null;
-      function sizeCanvas(id) {
-        const canvas = document.getElementById(id),
-          W = canvas.clientWidth,
-          H = canvas.clientHeight,
-          dpr = window.devicePixelRatio || 1;
-        canvas.width = Math.round(W * dpr);
-        canvas.height = Math.round(H * dpr);
-        const ctx = canvas.getContext('2d');
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        return { ctx, W, H };
-      }
-      function val(id) {
-        return document.getElementById(id).valueAsNumber;
-      }
-      function inputs() {
-        let p = {
-            k10: val('k10'),
-            k12: val('k12'),
-            k21: val('k21'),
-            k13: val('k13'),
-            k31: val('k31'),
-            rate: val('rate'),
-          },
-          o = {
-            tmin: val('tmin'),
-            tmax: val('tmax'),
-            npoints: val('npoints'),
-            taupoints: val('taupoints'),
-            lossstep: val('lossstep'),
-            maxloss: val('maxloss'),
-            yscale: document.getElementById('yscale').value,
-            cmap: document.getElementById('cmap').value,
-          };
-
-        Csht.validate(p, o);
-        const preset = PHYSIO_DRUG_REGISTRY.drugs[document.getElementById('drugPreset').value];
-        o.source = preset?.id || 'custom';
-        return { p, o };
-      }
-      let revision = 0,
-        worker;
-      const actions = ['downloadTimes', 'downloadSurface', 'downloadHeatmap', 'showTable'].map(
-        (id) => document.getElementById(id),
-      );
-      const statusText = document.getElementById('status');
-      function invalidate() {
-        revision++;
-        worker?.terminate();
-        worker = null;
-        lastResult = null;
-        actions.forEach((button) => (button.disabled = true));
-        document.getElementById('tableBox').classList.remove('show');
-        document.getElementById('tableWrap').replaceChildren();
-        for (const canvas of document.querySelectorAll('canvas'))
-          canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
-        statusText.textContent = 'Click Compute to update results.';
-      }
-      function compute() {
-        invalidate();
-        const current = revision;
-        function receive({ result, progress, error }) {
-          if (current !== revision) return;
-          if (progress) {
-            statusText.textContent = progress;
-            return;
-          }
-          worker?.terminate();
-          worker = null;
-          if (error) {
-            statusText.textContent = 'Error: ' + error;
-            return;
-          }
-          drawHeatmap(result);
-          drawCurves(result);
-          renderTable(result);
-          lastResult = result;
-          actions.forEach((button) => (button.disabled = false));
-          statusText.textContent = 'Done.';
-        }
-        try {
-          const data = inputs();
-          statusText.textContent = 'Computing decrement times…';
-          if (location.protocol !== 'file:' && window.Worker && data.o.npoints > 20) {
-            worker = new Worker('../assets/js/csht_worker.js');
-            worker.onmessage = (event) => receive(event.data);
-            worker.onerror = () => receive({ error: 'Worker failed to load.' });
-            worker.postMessage(data);
-          } else {
-            Csht.calculate(data, async (progress) => {
-              if (current !== revision) throw Error('Canceled');
-              receive({ progress });
-              await new Promise((resolve) => setTimeout(resolve, 0));
-            })
-              .then((result) => receive({ result }))
-              .catch((error) => receive({ error: error.message }));
-          }
-        } catch (error) {
-          receive({ error: error.message });
-        }
-      }
-      function interp(stops, t) {
-        let x = t * (stops.length - 1),
-          i = Math.min(stops.length - 2, Math.floor(x)),
-          u = x - i;
-        return [0, 1, 2].map((c) => Math.round(stops[i][c] * (1 - u) + stops[i + 1][c] * u));
-      }
-      function cmap(v, a, b, name) {
-        let t = a === b ? 0.5 : Math.max(0, Math.min(1, (v - a) / (b - a)));
-        if (name === 'gray') {
-          let c = Math.round(255 * t);
-          return [c, c, c];
-        }
-        if (name === 'viridis')
-          return interp(
-            [
-              [68, 1, 84],
-              [59, 82, 139],
-              [33, 145, 140],
-              [94, 201, 98],
-              [253, 231, 37],
-            ],
-            t,
-          );
-        if (name === 'bluered')
-          return interp(
-            [
-              [35, 76, 204],
-              [245, 245, 245],
-              [190, 24, 38],
-            ],
-            t,
-          );
-        return interp(
-          [
-            [49, 54, 149],
-            [255, 255, 255],
-            [165, 0, 38],
-          ],
-          t,
-        );
-      }
-      function ticks(a, b, n = 5) {
-        let raw = (b - a) / (n - 1),
-          pow = Math.pow(10, Math.floor(Math.log10(raw))),
-          err = raw / pow,
-          step = (err >= 5 ? 5 : err >= 2 ? 2 : 1) * pow,
-          start = Math.ceil(a / step) * step,
-          out = [];
-        for (let i = 0; i < 4 * n && start + i * step <= b; i++) out.push(start + i * step);
-        return out;
-      }
-      function drawHeatmap(r) {
-        let { ctx, W, H } = sizeCanvas('heatmap'),
-          m = { l: 62, r: 78, t: 27, b: 45 },
-          pw = W - m.l - m.r,
-          ph = H - m.t - m.b,
-          { T, tau, Z, o } = r,
-          vmin = 0,
-          vmax = 100,
-          yLog = o.yscale === 'log',
-          tauPos = tau.filter((x) => x > 0),
-          yMin = yLog ? Math.min(...tauPos) : 0,
-          yMax = Math.max(...tau);
-        ctx.clearRect(0, 0, W, H);
-        let xMap = (x) => m.l + ((x - T[0]) / (T.at(-1) - T[0])) * pw,
-          yMap = (y) => {
-            let yy = yLog ? Math.log10(Math.max(y, yMin)) : y,
-              a = yLog ? Math.log10(yMin) : 0,
-              b = yLog ? Math.log10(yMax) : yMax;
-            return m.t + ph - ((yy - a) / (b - a)) * ph;
-          };
-        for (let i = 0; i < tau.length - 1; i++) {
-          if (yLog && tau[i] <= 0) continue;
-          for (let j = 0; j < T.length - 1; j++) {
-            let rgb = cmap(Z[i][j], vmin, vmax, o.cmap);
-            ctx.fillStyle = `rgb(${rgb})`;
-            let x = xMap(T[j]),
-              x2 = xMap(T[j + 1]),
-              y = yMap(tau[i]),
-              y2 = yMap(tau[i + 1]);
-            ctx.fillRect(
-              x,
-              Math.min(y, y2),
-              Math.max(1, x2 - x + 0.5),
-              Math.max(1, Math.abs(y2 - y) + 0.5),
-            );
-          }
-        }
-        ctx.strokeStyle = '#111827';
-        ctx.strokeRect(m.l, m.t, pw, ph);
-        ctx.fillStyle = '#111827';
-        ctx.font = '12px system-ui';
-        ctx.textAlign = 'center';
-        ctx.fillText('Infusion duration T (min)', m.l + pw / 2, H - 12);
-        ctx.save();
-        ctx.translate(17, m.t + ph / 2);
-        ctx.rotate(-Math.PI / 2);
-        ctx.fillText('Time after stop (min)', 0, 0);
-        ctx.restore();
-        for (let x of ticks(T[0], T.at(-1), 5)) {
-          let px = xMap(x);
-          ctx.fillText(x.toFixed(x >= 10 ? 0 : 1), px, H - 28);
-        }
-        ctx.textAlign = 'right';
-        let yt = yLog
-          ? ticks(Math.log10(yMin), Math.log10(yMax)).map((v) => 10 ** v)
-          : ticks(0, yMax, 5);
-        for (let y of yt) ctx.fillText(String(+y.toPrecision(3)), m.l - 7, yMap(y) + 4);
-        ctx.strokeStyle = '#fff';
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        r.csht.forEach((v, j) =>
-          j ? ctx.lineTo(xMap(T[j]), yMap(v)) : ctx.moveTo(xMap(T[j]), yMap(v)),
-        );
-        ctx.stroke();
-        ctx.strokeStyle = '#111827';
-        ctx.lineWidth = 0.9;
-        ctx.beginPath();
-        r.csht.forEach((v, j) =>
-          j ? ctx.lineTo(xMap(T[j]), yMap(v)) : ctx.moveTo(xMap(T[j]), yMap(v)),
-        );
-        ctx.stroke();
-        ctx.textAlign = 'left';
-        ctx.font = '13px system-ui';
-        ctx.fillText(
-          W < 500
-            ? 'Illustrative · 50% line'
-            : 'Illustrative, unverified · fraction lost with 50% line',
-          m.l,
-          m.t - 8,
-        );
-        let cbx = W - m.r + 28,
-          cby = m.t,
-          cbw = 16,
-          cbh = ph;
-        for (let i = 0; i < cbh; i++) {
-          let val = vmax - ((vmax - vmin) * i) / cbh,
-            rgb = cmap(val, vmin, vmax, o.cmap);
-          ctx.fillStyle = `rgb(${rgb})`;
-          ctx.fillRect(cbx, cby + i, cbw, 1);
-        }
-        ctx.strokeStyle = '#111827';
-        ctx.strokeRect(cbx, cby, cbw, cbh);
-        ctx.textAlign = 'left';
-        for (let val = vmin; val <= vmax + 1e-9; val += 10) {
-          ctx.fillText(`${val}%`, cbx + 22, cby + cbh - ((val - vmin) / (vmax - vmin)) * cbh + 4);
-        }
-      }
-      function drawCurves(r) {
-        let { ctx, W, H } = sizeCanvas('curves'),
-          m = { l: 62, r: 20, t: 25, b: 42 },
-          pw = W - m.l - m.r,
-          ph = H - m.t - m.b,
-          { T, levels, lossTimes } = r,
-          ymax = r.tau.at(-1);
-        ctx.clearRect(0, 0, W, H);
-        let xMap = (x) => m.l + ((x - T[0]) / (T.at(-1) - T[0])) * pw,
-          yMap = (y) => m.t + ph - (y / ymax) * ph;
-        ctx.strokeStyle = '#111827';
-        ctx.strokeRect(m.l, m.t, pw, ph);
-        ctx.font = '12px system-ui';
-        ctx.fillStyle = '#111827';
-        ctx.textAlign = 'center';
-        ctx.fillText('Infusion duration T (min)', m.l + pw / 2, H - 11);
-        ctx.save();
-        ctx.translate(17, m.t + ph / 2);
-        ctx.rotate(-Math.PI / 2);
-        ctx.fillText('Time to decrement (min)', 0, 0);
-        ctx.restore();
-        for (let x of ticks(T[0], T.at(-1), 5))
-          ctx.fillText(x.toFixed(x >= 10 ? 0 : 1), xMap(x), H - 27);
-        ctx.textAlign = 'right';
-        for (let y of ticks(0, ymax, 5))
-          ctx.fillText(String(+y.toPrecision(3)), m.l - 7, yMap(y) + 4);
-        for (let k = 0; k < levels.length; k++) {
-          let pct = levels[k] * 100,
-            rgb = cmap(pct, levels[0] * 100, levels.at(-1) * 100, 'coolwarm');
-          ctx.strokeStyle = `rgb(${rgb})`;
-          ctx.lineWidth = Math.abs(pct - 50) < 1e-9 ? 2.5 : 1;
-          ctx.beginPath();
-          lossTimes[k].forEach((v, j) =>
-            j ? ctx.lineTo(xMap(T[j]), yMap(v)) : ctx.moveTo(xMap(T[j]), yMap(v)),
-          );
-          ctx.stroke();
-        }
-        ctx.textAlign = 'left';
-        ctx.font = '13px system-ui';
-        ctx.fillText('Context-sensitive decrement curves', m.l, m.t - 8);
-      }
-      function renderTable(r) {
-        let s =
-          '<table><thead><tr><th>T</th>' +
-          r.levels.map((f) => `<th>${Math.round(f * 100)}%</th>`).join('') +
-          '</tr></thead><tbody>';
-        for (let j = 0; j < r.T.length; j++) {
-          s += `<tr><td>${r.T[j].toFixed(3)}</td>`;
-          for (let k = 0; k < r.levels.length; k++) s += `<td>${r.lossTimes[k][j].toFixed(3)}</td>`;
-          s += '</tr>';
-        }
-        document.getElementById('tableWrap').innerHTML = s + '</tbody></table>';
-      }
-      function csvSource(r) {
-        return `,illustrative_unverified,${r.o.source},${[r.p.k10, r.p.k12, r.p.k21, r.p.k13, r.p.k31, r.p.rate].join(',')}\n`;
-      }
-      const csvHeader =
-        ',review,source,k10_per_min,k12_per_min,k21_per_min,k13_per_min,k31_per_min,rate_per_min\n';
-      function timesCSV(r) {
-        let s =
-          'T_min,' +
-          r.levels
-            .map((f) => `time_to_${String(Math.round(f * 100)).padStart(2, '0')}pct_loss_min`)
-            .join(',') +
-          csvHeader;
-        for (let j = 0; j < r.T.length; j++)
-          s += [r.T[j], ...r.levels.map((_, k) => r.lossTimes[k][j])].join(',') + csvSource(r);
-        return s;
-      }
-      function surfaceCSV(r) {
-        let s =
-          'time_after_stop_min,' +
-          r.T.map((x) => `T_${Number(x.toPrecision(10))}_min`).join(',') +
-          csvHeader;
-        for (let i = 0; i < r.tau.length; i++) s += [r.tau[i], ...r.Z[i]].join(',') + csvSource(r);
-        return s;
-      }
-      function dl(name, text) {
-        let a = document.createElement('a'),
-          blob = new Blob([text], { type: 'text/csv' });
-        a.href = URL.createObjectURL(blob);
-        a.download = name;
-        a.click();
-        URL.revokeObjectURL(a.href);
-      }
-      document.getElementById('drugPreset').onchange = (e) => applyDrugPreset(e.target.value);
-      for (const el of document.querySelectorAll('input, select')) {
-        for (const type of ['input', 'change'])
-          el.addEventListener(
-            type,
-            () => {
-              invalidate();
-              if (['k10', 'k12', 'k21', 'k13', 'k31'].includes(el.id)) {
-                document.getElementById('drugPreset').value = '';
-                document.getElementById('presetDetails').textContent = 'Custom constants';
-              }
-            },
-            true,
-          );
-      }
-      populateDrugDropdown();
-      invalidate();
-      document.getElementById('runBtn').onclick = compute;
-      document.getElementById('downloadTimes').onclick = () =>
-        lastResult && dl('csht_fraction_loss_times.csv', timesCSV(lastResult));
-      document.getElementById('downloadSurface').onclick = () =>
-        lastResult && dl('csht_fraction_lost_surface.csv', surfaceCSV(lastResult));
-      document.getElementById('downloadHeatmap').onclick = () => {
-        let a = document.createElement('a');
-        a.download = 'csht_fraction_lost_heatmap.png';
-        a.href = document.getElementById('heatmap').toDataURL('image/png');
-        a.click();
-      };
-      document.querySelectorAll('.grid label').forEach((label) => {
-        const control = label.parentElement.querySelector('input,select');
-        if (control) label.htmlFor = control.id;
-      });
-      document.getElementById('showTable').onclick = () => {
-        const box = document.getElementById('tableBox');
-        box.classList.add('show');
-        box.focus();
-        box.scrollIntoView({ block: 'nearest' });
-      };
-      document.getElementById('closeTable').onclick = () => {
-        document.getElementById('tableBox').classList.remove('show');
-        document.getElementById('showTable').focus();
-      };
-      document.addEventListener('keydown', (event) => {
-        if (
-          event.key === 'Escape' &&
-          document.getElementById('tableBox').classList.contains('show')
-        )
-          document.getElementById('closeTable').click();
-      });
-      let resizePending = false;
-      new ResizeObserver(() => {
-        if (!lastResult || resizePending) return;
-        resizePending = true;
-        requestAnimationFrame(() => {
-          resizePending = false;
-          if (!lastResult) return;
-          drawHeatmap(lastResult);
-          drawCurves(lastResult);
-        });
-      }).observe(document.querySelector('.plots'));
-    </script>
+    <script src="../assets/js/csht.js"></script>
   </body>
 </html>

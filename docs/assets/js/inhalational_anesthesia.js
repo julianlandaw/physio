@@ -24,25 +24,72 @@
     line: { color, width: 2, shape: dash ? 'hv' : 'linear', dash: dash || 'solid' },
     hovertemplate: '%{y:.2f}% at %{x:.1f} min<extra>' + name + '</extra>',
   });
+  const plotIds = ['fractionPlot', 'tissuePlot', 'uptakePlot'];
+  let current, saved;
+  const color = (token) =>
+    getComputedStyle(document.documentElement).getPropertyValue(token).trim();
+  function overlay(key, name, scale = 100) {
+    if (!saved) return [];
+    return [
+      {
+        x: saved.data.t,
+        y: saved.data[key].map((n) => n * scale),
+        name: 'Saved ' + name,
+        line: { color: color('--text'), dash: 'dash', width: 2 },
+      },
+    ];
+  }
+  function markers(p, time) {
+    const vertical = (x, color, dash) => ({
+      type: 'line',
+      xref: 'x',
+      yref: 'paper',
+      x0: x,
+      x1: x,
+      y0: 0,
+      y1: 1,
+      line: { color, dash, width: 1.6 },
+    });
+    const shapes = [vertical(time, color('--ink'), 'solid')];
+    if (p.offTime <= p.duration) shapes.push(vertical(p.offTime, color('--amber'), 'dot'));
+    return shapes;
+  }
   function plot(p, data) {
     const drug = AGENTS[p.agent],
       base = {
-        paper_bgcolor: '#fff',
-        plot_bgcolor: '#fff',
-        margin: { l: 60, r: 22, t: 16, b: 48 },
-        font: { family: 'system-ui, sans-serif', color: '#172033' },
-        xaxis: { title: { text: 'Time (min)' }, gridcolor: '#e8eef6' },
-        yaxis: { gridcolor: '#e8eef6' },
+        paper_bgcolor: color('--panel'),
+        shapes: markers(p, data.t[$('sample').valueAsNumber]),
+        annotations:
+          p.offTime <= p.duration
+            ? [
+                {
+                  x: p.offTime,
+                  y: 1,
+                  xref: 'x',
+                  yref: 'paper',
+                  text: 'Off',
+                  showarrow: false,
+                  yanchor: 'bottom',
+                  font: { color: color('--amber') },
+                },
+              ]
+            : [],
+        plot_bgcolor: color('--panel'),
+        margin: { l: 60, r: 22, t: 51, b: 48 },
+        font: { family: 'Plex, Arial, sans-serif', color: color('--ink') },
+        xaxis: { title: { text: 'Time (min)' }, gridcolor: color('--line') },
+        yaxis: { gridcolor: color('--line') },
         legend: { orientation: 'h', y: -0.23 },
       },
-      config = { responsive: false, displaylogo: false };
+      config = { responsive: false, displaylogo: false, displayModeBar: 'hover' };
     Plotly.react(
       'fractionPlot',
       [
-        trace(data.t, data.vapor, 'Vaporizer setting', '#94a3b8', 'dash'),
-        trace(data.t, data.fi, 'Inspired / circuit', '#2563eb'),
-        trace(data.t, data.fa, 'Alveolar / end-tidal', '#0f766e'),
-        trace(data.t, data.vrg, 'Vessel-rich equivalent', '#d97706'),
+        trace(data.t, data.vapor, 'Vaporizer setting', '#8797a9', 'dot'),
+        trace(data.t, data.fi, 'Inspired / circuit', color('--blue')),
+        trace(data.t, data.fa, 'Alveolar / end-tidal', color('--teal')),
+        trace(data.t, data.vrg, 'Vessel-rich equivalent', color('--amber')),
+        ...overlay('fa', 'alveolar'),
       ],
       { ...base, yaxis: { ...base.yaxis, title: { text: 'Fraction (vol%)' } } },
       config,
@@ -50,9 +97,10 @@
     Plotly.react(
       'tissuePlot',
       [
-        trace(data.t, data.vrg, 'Vessel-rich', '#d97706'),
-        trace(data.t, data.muscle, 'Muscle', '#7c3aed'),
-        trace(data.t, data.fat, 'Fat', '#db2777'),
+        trace(data.t, data.vrg, 'Vessel-rich', color('--amber')),
+        trace(data.t, data.muscle, 'Muscle', color('--purple')),
+        trace(data.t, data.fat, 'Fat', color('--pink')),
+        ...overlay('vrg', 'vessel-rich'),
       ],
       { ...base, yaxis: { ...base.yaxis, title: { text: 'Partial-pressure equivalent (vol%)' } } },
       config,
@@ -69,10 +117,11 @@
           fillcolor: 'rgba(8,145,178,.15)',
           hovertemplate: '%{y:.3f} L-equivalent/min<extra>Uptake</extra>',
         },
+        ...overlay('uptake', 'exchange', 1),
       ],
       {
         ...base,
-        showlegend: false,
+        showlegend: !!saved,
         yaxis: { ...base.yaxis, title: { text: 'Exchange (L-equiv/min)' } },
       },
       config,
@@ -102,11 +151,13 @@
       const data = simulate(p);
       $('inputError').textContent = '';
       document.querySelector('.workspace').hidden = false;
-      plot(p, data);
+      current = { p, data };
+      $('saveCurves').disabled = false;
+      $('jumpOff').disabled = p.offTime > p.duration;
       const slider = $('sample');
       slider.max = data.t.length - 1;
       slider.value = slider.max;
-      slider.oninput = () => {
+      function updateSample() {
         const i = slider.valueAsNumber;
         const time = `${data.t[i]} min`;
         slider.setAttribute('aria-valuetext', time);
@@ -118,9 +169,17 @@
           ),
           `Exchange ${data.uptake[i].toFixed(4)} L-equivalent/min`,
         ].join(' · ');
+      }
+      slider.oninput = () => {
+        updateSample();
+        for (const id of plotIds)
+          Plotly.relayout(id, { shapes: markers(p, data.t[slider.valueAsNumber]) });
       };
-      slider.oninput();
+      plot(p, data);
+      updateSample();
     } catch (error) {
+      current = null;
+      $('saveCurves').disabled = true;
       $('inputError').textContent = error.message;
       document.querySelector('.workspace').hidden = true;
     }
@@ -130,7 +189,42 @@
     $('vaporizer').value = drug.vaporizer;
     render();
   }
+  function redraw() {
+    if (current) plot(current.p, current.data);
+  }
+  document.addEventListener('physio:theme', redraw);
+  function clearSaved() {
+    saved = null;
+    $('clearCurves').hidden = true;
+    $('savedDescription').textContent = '';
+  }
+  $('clearCurves').onclick = () => {
+    clearSaved();
+    redraw();
+  };
+  $('saveCurves').onclick = () => {
+    if (!current) return;
+    saved = current;
+    const { p } = saved;
+    $('clearCurves').hidden = false;
+    $('savedDescription').textContent =
+      `Dashed curves · ${AGENTS[p.agent].label}, ${p.fgf} L/min, ${round(p.vaporizer * 100)}%, shutoff at ${p.offTime} min.`;
+    redraw();
+  };
+  function inspect(time) {
+    if (!current) return;
+    const times = current.data.t;
+    $('sample').value = times.reduce(
+      (nearest, t, i) => (Math.abs(t - time) < Math.abs(times[nearest] - time) ? i : nearest),
+      0,
+    );
+    $('sample').oninput();
+  }
+  $('jumpOff').onclick = () => {
+    if (current) inspect(current.p.offTime);
+  };
   function reset() {
+    clearSaved();
     $('agent').value = 'sevoflurane';
     $('vaporizer').value = 2;
     $('fgf').value = 4;
@@ -165,4 +259,5 @@
   });
   document.querySelectorAll('.plot').forEach((el) => resize.observe(el));
   render();
+  for (const id of plotIds) $(id).on('plotly_click', (event) => inspect(event.points[0].x));
 })();

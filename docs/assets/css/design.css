@@ -1,0 +1,163 @@
+/* Copyright (c) 2026 Julian W. Landaw | SPDX-License-Identifier: MIT */
+
+@font-face {
+  font-family: Plex;
+  src: url(../fonts/ibm-plex-sans-latin-wght-normal.woff2) format('woff2');
+  font-weight: 100 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: Source;
+  src: url(../fonts/source-serif-4-latin-wght-normal.woff2) format('woff2');
+  font-weight: 200 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Source;
+  src: url(../fonts/source-serif-4-latin-wght-italic.woff2) format('woff2');
+  font-weight: 200 900;
+  font-style: italic;
+  font-display: swap;
+}
+:root {
+  --paper: #f8f8f4;
+  --ink: #132e39;
+  --teal: #0b7269;
+  --text: #445a62;
+  --line: #d7dfda;
+  --serif: Source, Georgia, serif;
+  --sans: Plex, Arial, sans-serif;
+  --panel: #fff;
+  --action: #0b7269;
+  --tint: #e4f2ed;
+  --blue: #2b61a1;
+  --amber: #a35525;
+  --shade: 0 4px 16px #112d3709;
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  --paper: #0c1d25;
+  --panel: #132e39;
+  --ink: #f1f6f5;
+  --text: #bbced2;
+  --line: #32505a;
+  --teal: #87e4cf;
+  --action: #0c746b;
+  --tint: #173e42;
+  --blue: #9fc9ff;
+  --amber: #ffbc85;
+  color-scheme: dark;
+}
+.theme-switch,
+.navbar-toggler {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  min-width: 39px;
+  min-height: 39px;
+  font: 500 15px var(--sans);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+.theme-switch:hover,
+.theme-switch[aria-pressed='true'],
+.navbar-toggler:hover {
+  background: var(--tint);
+  color: var(--teal);
+}
+:focus-visible {
+  outline: 3px solid #dc873f;
+  outline-offset: 3px;
+}
+input[type='range'],
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--teal);
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+.sim-nav {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  max-width: 1520px;
+  margin: auto;
+  padding: 16px clamp(14px, 3.5vw, 46px);
+  font: 500 15px var(--sans);
+}
+.physio,
+.sim-nav .subject {
+  color: var(--ink);
+  text-decoration: none;
+}
+.physio {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font: 600 24px/1 var(--sans);
+  letter-spacing: -0.05em;
+}
+.physio svg {
+  width: 32px;
+  color: var(--teal);
+}
+.sim-nav .subject {
+  border-left: 1px solid var(--line);
+  padding-left: 16px;
+  color: var(--text);
+  margin-right: auto;
+}
+.sim-nav a:hover,
+.physio:hover {
+  color: var(--teal);
+}
+.guide {
+  background: var(--tint);
+  border-radius: 10px;
+  padding: 12px 16px;
+  color: var(--ink);
+  font: 400 15px/1.5 var(--sans);
+}
+.guide summary {
+  color: var(--teal);
+  cursor: pointer;
+  font-weight: 600;
+}
+.guide p {
+  margin: 10px 0;
+}
+@media (max-width: 650px) {
+  .sim-nav {
+    padding: 11px 14px;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .physio {
+    font-size: 21px;
+  }
+  .physio svg {
+    width: 27px;
+  }
+  .sim-nav .subject {
+    padding-left: 10px;
+    font-size: 14px;
+  }
+  .sim-nav .nav-action {
+    order: 4;
+    flex-basis: 100%;
+  }
+}
+.sim-nav .theme-switch {
+  width: 39px;
+  padding: 0;
+}

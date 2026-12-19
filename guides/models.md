@@ -1,6 +1,8 @@
 # Models and teaching material
 
-`docs/index.html` is the main landing page. It links the site’s physiology and pharmacology content and loads the shared Steller/Bootstrap presentation assets.
+On [Physio home](../docs/index.html), select 15 minutes, one hour or four hours. `home.js` samples the propofol curve with `Csht.cst` and the registry microconstants. Each curve starts at 100% of its own concentration at shutoff. **Open calculator** passes the preset ID and duration in minutes to the CSHT page.
+
+The [pharmacology lesson](../docs/Pharmacology/pharmacology.html) follows drug movement among three compartments. The [respiratory lesson](../docs/Respiratory/respiratory.html) shows one constant-flow inspiration followed by a hold. `lessons.js` uses the passive equation of motion with volume in mL and compliance in mL/cmH₂O. It converts compliance to L/cmH₂O when calculating the time constant.
 
 ## `docs/Pharmacology/`
 
@@ -22,13 +24,19 @@ This directory contains the pharmacology teaching tools and the data used to sup
 
 ### Inhalational anesthesia
 
+**Go to shutoff** sets the shared inspector to the switch-off sample when it falls within the run. Select a point on any trace or use the time slider to move all three cursors. **Save curves** retains one reference for alveolar fraction, vessel-rich tissue and gas exchange. The dashed overlays last until cleared, replaced, reset or reloaded.
+
 `inhalational_engine.js` holds five well-mixed fractions. The augmented matrix exponential integrates constant delivery and cumulative net input. Exchange into blood is positive and return to the alveoli is negative. Switch-off and end times are explicit samples. The default example has alveolar fraction 1.56093 vol% at 60 min and 0.49368 vol% at 65 min. See the [derivation and limitations](../docs/Pharmacology/inhalational_anesthesia.pdf).
 
 ### Context-sensitive decrement
 
+The page computes an example on load. Use **Show all loss levels** to compare other decrements with the half-time curve. After changing inputs, choose **Compute curves**. The inspector evaluates the 50% decrement at the selected duration, including between grid points. **Pin result** keeps the reading and a dashed 50% reference while changing settings. The CSV and heat-map exports use the current run.
+
 `csht_engine.js` solves for each requested fraction plus the half-time. Levels are integer percentage increments. Grids allow 2–500 duration samples, 2–1,000 time-after-stop samples and at most 200,000 cells. Logarithmic plots include an extra zero row for export. The plot uses the positive rows only. Larger runs execute in a worker over HTTP. Direct disk use yields between batches.
 
 ### Three-compartment model
+
+The three peak readouts describe the current regimen. In the guided exercise, **Save and compare** uses the existing strategy list. Saved plasma and effect-site curves use dashed and dash-dot lines. **Hide comparisons** leaves saved strategies available in Parameters.
 
 Each dosing interval propagates drug amounts, effect-site concentration and Cp/Ce integrals with one constant-rate matrix exponential. A bolus changes the concentration at its timestamp and adds no area to the prior interval. For V1 = 1, k10 = 0.1/min and a unit bolus at minute 0.95, the Cp area through minute 1 is approximately 0.049875. The cursor and dose total use the post-bolus state. At zero clearance the model has no finite terminal half-life. Disconnected peripheral compartments are excluded from the displayed rates.
 
@@ -192,13 +200,14 @@ This directory contains longer-form teaching material:
 
 Shared website resources are organized as follows:
 
-| Directory/file    | Purpose                                                                                                                                       |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `assets/css/`     | Page styles plus a pruned Steller base theme. `site.css` holds the shared landing-page styles; `threecompartmentmodel.css` is model-specific. |
-| `assets/js/`      | Maintained simulation scripts plus local Math.js and Plotly dependencies.                                                                     |
-| `assets/scss/`    | Source SCSS for the shared Steller theme and its Bootstrap dependency.                                                                        |
-| `assets/imgs/`    | Site images, diagrams, SVGs, GIFs, and video media.                                                                                           |
-| `assets/pdfs/`    | Site PDF material, including the CV.                                                                                                          |
-| `assets/vendors/` | Archived Bootstrap and jQuery files, with their upstream notices.                                                                             |
+| Directory/file    | Purpose                                                                                                         |
+| ----------------- | --------------------------------------------------------------------------------------------------------------- |
+| `assets/css/`     | Shared colors and typography in `design.css`, homepage and lesson layouts in `site.css`, plus simulator styles. |
+| `assets/js/`      | Maintained simulation scripts plus local Math.js and Plotly dependencies.                                       |
+| `assets/fonts/`   | Local IBM Plex Sans and Source Serif 4 files with their licenses.                                               |
+| `assets/scss/`    | Archived Steller and Bootstrap source styles.                                                                   |
+| `assets/imgs/`    | Site images, diagrams, SVGs, GIFs, and video media.                                                             |
+| `assets/pdfs/`    | Site PDF material, including the CV.                                                                            |
+| `assets/vendors/` | Archived Bootstrap and jQuery files, with their upstream notices.                                               |
 
 Do not edit minified or vendored files unless deliberately upgrading a dependency. Prefer changing the original page, its dedicated script, or its dedicated stylesheet.

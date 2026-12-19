@@ -3,7 +3,13 @@ let ventLockedAxes = null,
   ventCurrentAxes = null,
   ventAxesFlowScale = 60,
   ventPlotCoordinates = null;
-const ventColors = { p: '#2563eb', v: '#0f766e', f: '#9a5105', palv: '#b42355', co2: '#7c3aed' };
+const ventColors = {
+  p: 'var(--blue)',
+  v: 'var(--teal)',
+  f: 'var(--amber)',
+  palv: 'var(--alveolar)',
+  co2: 'var(--co2)',
+};
 function ventSvg(tag, attributes = {}, text) {
   const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
   Object.entries(attributes).forEach(([key, value]) => node.setAttribute(key, value));
@@ -126,7 +132,7 @@ function drawVentilation() {
     const group = ventSvg('g', { 'clip-path': `url(#ventClip${index})` });
     svg.append(group);
     for (const b of ventRun.breaths) {
-      const phases = [[b.start, b.start + ventRun.timing.Tflow, '#2563eb', 0.045]];
+      const phases = [[b.start, b.start + ventRun.timing.Tflow, 'var(--blue)', 0.045]];
       if (ventRun.timing.Th > 0)
         phases.push([b.start + ventRun.timing.Tflow, b.start + ventRun.timing.Ti, '#b7791f', 0.1]);
       for (const [from, to, color, opacity] of phases) {
@@ -149,12 +155,12 @@ function drawVentilation() {
       const value = min + ((max - min) * g) / 4,
         yy = y(value);
       svg.append(
-        ventSvg('line', { x1: pad.l, x2: width - pad.r, y1: yy, y2: yy, stroke: '#e7edf4' }),
+        ventSvg('line', { x1: pad.l, x2: width - pad.r, y1: yy, y2: yy, stroke: 'var(--line)' }),
       );
       svg.append(
         ventSvg(
           'text',
-          { x: pad.l - 6, y: yy + 4, fill: '#52627a', 'font-size': 10, 'text-anchor': 'end' },
+          { x: pad.l - 6, y: yy + 4, fill: 'var(--text)', 'font-size': 10, 'text-anchor': 'end' },
           Number(value.toPrecision(3)),
         ),
       );
@@ -162,7 +168,7 @@ function drawVentilation() {
     svg.append(
       ventSvg(
         'text',
-        { x: pad.l, y: top - 7, fill: '#172033', 'font-size': width < 500 ? 10 : 12 },
+        { x: pad.l, y: top - 7, fill: 'var(--ink)', 'font-size': width < 500 ? 10 : 12 },
         label,
       ),
     );
@@ -177,7 +183,7 @@ function drawVentilation() {
           x2: width - pad.r,
           y1: y(ventSettings.PEEP),
           y2: y(ventSettings.PEEP),
-          stroke: '#718096',
+          stroke: 'var(--baseline)',
           'stroke-dasharray': '4 4',
         }),
       );
@@ -187,7 +193,7 @@ function drawVentilation() {
           {
             x: width - pad.r - 3,
             y: Math.max(top + 10, y(ventSettings.PEEP) - 4),
-            fill: '#52627a',
+            fill: 'var(--text)',
             'font-size': 9,
             'text-anchor': 'end',
           },
@@ -222,7 +228,7 @@ function drawVentilation() {
         }),
       );
     };
-    trace(baselinePoints, key, '#718096', true);
+    trace(baselinePoints, key, 'var(--baseline)', true);
     trace(current, key, ventColors[key]);
     for (const event of ventRun.events || []) {
       if (event.time < start || event.time > end) continue;
@@ -233,7 +239,7 @@ function drawVentilation() {
           x2: x(event.time),
           y1: top,
           y2: top + panelHeight,
-          stroke: event.kind === 'onset' ? '#b42318' : '#15803d',
+          stroke: event.kind === 'onset' ? 'var(--onset)' : 'var(--resolved)',
           'stroke-dasharray': '5 3',
           'pointer-events': 'none',
         }),
@@ -247,7 +253,7 @@ function drawVentilation() {
               y: top + panelHeight - 7,
               'text-anchor': event.time === end ? 'end' : 'start',
               'font-size': 10,
-              fill: event.kind === 'onset' ? '#b42318' : '#15803d',
+              fill: event.kind === 'onset' ? 'var(--onset)' : 'var(--resolved)',
             },
             event.kind === 'onset' ? event.label : 'Recovery',
           ),
@@ -261,7 +267,7 @@ function drawVentilation() {
           x2: width - pad.r,
           y1: y(ventSettings.pressureLimit),
           y2: y(ventSettings.pressureLimit),
-          stroke: '#b42318',
+          stroke: 'var(--onset)',
           'stroke-dasharray': '2 4',
         }),
       );
@@ -273,7 +279,7 @@ function drawVentilation() {
             y: Math.max(top + 10, y(ventSettings.pressureLimit) - 4),
             'text-anchor': 'end',
             'font-size': 9,
-            fill: '#b42318',
+            fill: 'var(--onset)',
           },
           `VC ceiling ${ventFormat(ventSettings.pressureLimit, 0)}`,
         ),
@@ -327,7 +333,7 @@ function drawVentilation() {
           x2: x(time),
           y1: top,
           y2: top + panelHeight,
-          stroke: '#eef2f7',
+          stroke: 'var(--line)',
           'pointer-events': 'none',
         }),
       );
@@ -350,7 +356,13 @@ function drawVentilation() {
     svg.append(
       ventSvg(
         'text',
-        { x: x(time), y: height - 15, 'text-anchor': 'middle', 'font-size': 10, fill: '#52627a' },
+        {
+          x: x(time),
+          y: height - 15,
+          'text-anchor': 'middle',
+          'font-size': 10,
+          fill: 'var(--text)',
+        },
         Number((ventAligned() ? time - start : time).toFixed(2)),
       ),
     );
@@ -363,7 +375,7 @@ function drawVentilation() {
         y: height - 2,
         'text-anchor': 'middle',
         'font-size': 10,
-        fill: '#52627a',
+        fill: 'var(--text)',
       },
       ventAligned() ? 'Time from inspiration (s)' : 'Time (s)',
     ),
@@ -417,8 +429,8 @@ function drawVentAnnotations(svg, group, key, b, x, y, top, panelHeight, pad) {
           x: pad.l + 5,
           y: top + 13 + row * 13,
           'font-size': 10,
-          fill: '#172033',
-          stroke: '#fff',
+          fill: 'var(--ink)',
+          stroke: 'var(--panel)',
           'stroke-width': 3,
           'paint-order': 'stroke',
         },
@@ -426,7 +438,7 @@ function drawVentAnnotations(svg, group, key, b, x, y, top, panelHeight, pad) {
       ),
     );
   const mark = (t, value) =>
-    group.append(ventSvg('circle', { cx: x(t), cy: y(value), r: 3, fill: '#b42355' }));
+    group.append(ventSvg('circle', { cx: x(t), cy: y(value), r: 3, fill: 'var(--alveolar)' }));
   if (key === 'p') {
     label(
       `Peak ${ventFormat(m.Peak)}${m.Plateau == null ? '' : ` · ${ventSettings.regionRatio > 1 || ventRun.scenario ? 'end hold' : 'plateau'} ${ventFormat(m.Plateau)}`} cm H₂O`,
@@ -470,7 +482,7 @@ function drawVentAnnotations(svg, group, key, b, x, y, top, panelHeight, pad) {
               x: x(point.t) + 2,
               y: top + panelHeight - 5 - (name.length - 1) * 13,
               'font-size': 10,
-              fill: '#7c3aed',
+              fill: 'var(--co2)',
             },
             name,
           ),

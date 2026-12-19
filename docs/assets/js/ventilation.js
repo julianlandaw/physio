@@ -43,7 +43,7 @@ function buildVentilator() {
   ventElement('ventilatorApp').innerHTML = `
     <div class="workspace">
       <aside class="controls-column" aria-label="Simulation controls">
-        <details class="card event-panel" id="eventPanel" open><summary>Practice an acute event <span id="eventSummary" class="summary-value"></span></summary>
+        <details class="card event-panel" id="eventPanel" open><summary>Acute event practice <span id="eventSummary" class="summary-value"></span></summary>
           <label class="scenario-label" for="eventType">Event</label><select id="eventType"></select>
           <p class="small" id="eventPattern" hidden></p>
           <div id="eventSettings"><div class="controls event-controls" id="eventControls"></div>
@@ -97,7 +97,7 @@ function buildVentilator() {
           <button type="button" id="continueCO2" disabled>Start CO₂ from baseline end</button><p class="small" id="co2StartNote">CO₂ starts from the initial pressure above. Mechanics start from the selected lung state.</p>
         </details>
       </details>
-      </aside><section class="results-column" aria-label="Predicted ventilation">
+      <button type="button" class="view-waveforms" id="viewWaveforms">View waveforms ↓</button></aside><section tabindex="-1" id="ventResults" class="results-column" aria-label="Predicted ventilation">
         <div id="linkNotice" role="status"></div>
 <div id="runNotice" role="status"></div>
 <div id="ventilationErrors"  class="validation" role="alert" hidden></div>
@@ -116,7 +116,7 @@ function buildVentilator() {
             <label class="check"><input id="showTeaching" type="checkbox"> Teaching annotations</label>
           </div></details>
           <svg class="plot" id="plot" role="img" aria-label="Pressure, volume, flow, and CO₂ capnogram waveforms"></svg>
-          <div class="legend"><span style="--line:#2563eb">Airway pressure</span><span style="--line:#0f766e">Volume</span><span style="--line:#9a5105">Flow</span><span style="--line:#7c3aed">CO₂ capnogram</span><span id="alveolarLegend" style="--line:#b42355" hidden>Alveolar pressure</span><span class="dash" id="baselineLegend" hidden>Frozen baseline</span></div>
+          <div class="legend"><span style="--trace:var(--blue)">Airway pressure</span><span style="--trace:var(--teal)">Volume</span><span style="--trace:var(--amber)">Flow</span><span style="--trace:var(--co2)">CO₂ capnogram</span><span id="alveolarLegend" style="--trace:var(--alveolar)" hidden>Alveolar pressure</span><span class="dash" id="baselineLegend" hidden>Frozen baseline</span></div>
           <details class="chart-help"><summary>Reading the waveforms</summary><p class="phase-key">Blue shading: inspiration · amber shading: hold · unshaded: expiration. Dashed pressure reference: set PEEP.</p>
           <p class="phase-key" id="capnogramNote"></p></details>
           <p class="axis-note" id="axisNote" hidden>Some values exceed the locked scales. Unlock scales to see their full range.</p>
@@ -723,6 +723,18 @@ function refreshVentView() {
 
 (function initVentilator() {
   buildVentilator();
+  function reveal(id) {
+    const target = ventElement(id);
+    if (target instanceof HTMLDetailsElement) target.open = true;
+    (target.querySelector(':scope > summary') || target).focus({ preventScroll: true });
+    target.scrollIntoView({ block: 'start' });
+  }
+  ventElement('openTiming').onclick = () => {
+    ventElement('settingsPanel').open = true;
+    reveal('timingPanel');
+  };
+  ventElement('openComparison').onclick = () => reveal('comparisonPanel');
+  ventElement('viewWaveforms').onclick = () => reveal('ventResults');
   initVentEventUI();
   initVentExtras();
   initVentPatientUI();

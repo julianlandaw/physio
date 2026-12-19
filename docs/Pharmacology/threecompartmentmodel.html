@@ -15,14 +15,29 @@
 
     <script src="../assets/js/math.js" type="text/javascript"></script>
     <script src="../assets/js/plotly.js"></script>
+    <link rel="stylesheet" href="../assets/css/design.css" />
+    <script src="../assets/js/theme.js"></script>
   </head>
 
-  <body>
+  <body class="pk">
     <!-- Sticky app bar -->
     <header class="appbar" id="appHeader" role="banner">
       <div class="appbar__left">
+        <a class="physio" href="../index.html" aria-label="Physio home"
+          ><svg
+            viewBox="0 0 40 40"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="3.5"
+            stroke-linecap="round"
+          >
+            <path d="M4 21C4 9 14 3 23 5C34 7 37 21 29 26C22 31 13 26 15 19" />
+            <path d="M36 19C36 31 26 37 17 35C6 33 3 19 11 14C18 9 27 14 25 21" /></svg
+          >Physio</a
+        >
         <div class="brand">
-          <div class="brand__title">Three Compartment Model</div>
+          <a class="brand__title" href="pharmacology.html">Pharmacology</a>
           <div class="brand__subtitle" id="currentDrugLabel">No drug selected</div>
         </div>
 
@@ -41,6 +56,27 @@
       </div>
 
       <div class="appbar__right">
+        <button
+          id="darkModeBtnTop"
+          type="button"
+          class="theme-switch"
+          data-theme-switch
+          aria-label="Dark mode"
+          aria-pressed="false"
+        >
+          <svg
+            width="19"
+            height="19"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linejoin="round"
+          >
+            <path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z" />
+          </svg>
+        </button>
         <div class="btn-group btn-group-sm" role="group" aria-label="Display controls">
           <button
             class="btn btn-outline-secondary"
@@ -50,14 +86,6 @@
             title="Toggle logarithmic concentration (Y) axis"
           >
             Log Y-axis
-          </button>
-          <button
-            class="btn btn-outline-secondary"
-            type="button"
-            id="darkModeBtnTop"
-            aria-pressed="false"
-          >
-            Dark mode
           </button>
         </div>
 
@@ -793,8 +821,8 @@
       <section class="regimen-overview" aria-labelledby="regimenHeading">
         <div class="regimen-overview__heading">
           <div>
-            <p class="eyebrow">Current simulation</p>
-            <h1 id="regimenHeading">Current regimen</h1>
+            <p class="eyebrow">Regimen settings</p>
+            <h1 id="regimenHeading">Regimen</h1>
           </div>
           <div class="regimen-history" role="group" aria-label="Regimen edit history">
             <button
@@ -1068,17 +1096,32 @@
       <section class="content-section content-section--plot">
         <div class="content-header">
           <div>
-            <p class="eyebrow">Primary view</p>
+            <p class="eyebrow">Three-compartment model</p>
             <h2 class="h4 m-0">Concentration over time</h2>
           </div>
           <div class="text-muted small" id="primaryPlotCaption">
-            Cp = central plasma; Ce = effect site. Orange marks loading-dose delivery; blue marks
-            infusion delivery.
+            Cp tracks plasma concentration and Ce tracks the effect site.
           </div>
         </div>
 
         <div class="card shadow-sm primary-plot-card">
           <div class="card-body">
+            <details class="guide">
+              <summary>Try it · Which curve peaks first?</summary>
+              <p>
+                With a bolus and an effect-site model, choose First 10 min. Compare the solid plasma
+                curve with the dotted effect-site curve. Save this regimen, change the loading
+                duration and compare the peaks. Manage saved strategies in Parameters.
+              </p>
+              <div>
+                <button class="btn btn-sm btn-outline-primary" type="button" id="saveComparison">
+                  Save and compare
+                </button>
+                <button class="btn btn-sm btn-outline-secondary" type="button" id="hideComparison">
+                  Hide comparisons
+                </button>
+              </div>
+            </details>
             <div class="chart-toolbar" id="chartToolbar">
               <div class="chart-window-buttons" role="group" aria-label="Chart time window">
                 <button
@@ -1106,6 +1149,19 @@
               <button type="button" class="btn btn-sm btn-outline-secondary" id="downloadChartBtn">
                 Save chart PNG
               </button>
+            </div>
+            <div class="result-grid peaks" aria-label="Current regimen peaks" aria-live="polite">
+              <div class="result-card">
+                <span>Peak plasma</span><strong id="keyPeakCp">0</strong
+                ><small id="keyPeakCpUnit">mg/mL</small>
+              </div>
+              <div class="result-card">
+                <span>Peak effect site</span><strong id="keyPeakCe">0</strong
+                ><small id="keyPeakCeUnit">mg/mL</small>
+              </div>
+              <div class="result-card">
+                <span>Time to peak Ce</span><strong id="keyTmaxCe">0</strong><small>min</small>
+              </div>
             </div>
             <div id="myDiv1" class="plot plot--primary"></div>
             <div
@@ -1338,18 +1394,6 @@
         <div class="card shadow-sm">
           <div class="card-body">
             <div class="result-grid" aria-label="Key simulation results" aria-live="polite">
-              <div class="result-card">
-                <span>Peak plasma concentration</span><strong id="keyPeakCp">0</strong
-                ><small id="keyPeakCpUnit">mg/mL</small>
-              </div>
-              <div class="result-card">
-                <span>Peak effect-site concentration</span><strong id="keyPeakCe">0</strong
-                ><small id="keyPeakCeUnit">mg/mL</small>
-              </div>
-              <div class="result-card">
-                <span>Time to peak effect site</span><strong id="keyTmaxCe">0</strong
-                ><small>min</small>
-              </div>
               <div class="result-card">
                 <span>Final plasma concentration</span><strong id="keyFinalCp">0</strong
                 ><small id="keyFinalCpUnit">mg/mL</small>

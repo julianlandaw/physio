@@ -410,6 +410,16 @@
             d.getElementById('plot').getBoundingClientRect().top < 1100,
           );
 
+          d.getElementById('openTiming').click();
+          check(
+            'Breath timing shortcut reveals both levels of settings',
+            settings.open && d.getElementById('timingPanel').open,
+          );
+          d.getElementById('openComparison').click();
+          check(
+            'Guided comparison opens baseline controls without freezing',
+            d.getElementById('comparisonPanel').open && d.getElementById('clearBaseline').disabled,
+          );
           const invalid = await load('ventilator_simulator.html?settings=bad');
           check(
             'Invalid shared settings are reported',

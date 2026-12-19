@@ -4,15 +4,51 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Compare volume and pressure control with interactive waveforms, breath timing, simulated events and a frozen baseline."
+    />
+    <meta name="author" content="Julian Landaw" />
     <title>Ventilator Simulator</title>
     <link rel="stylesheet" href="../assets/css/ventilation.css" />
+    <link rel="stylesheet" href="../assets/css/design.css" />
+    <script src="../assets/js/theme.js"></script>
   </head>
   <body>
-    <nav class="topbar" aria-label="Breadcrumb">
-      <div class="topbar-inner">
-        <a href="respiratory.html">← Respiratory physiology</a
-        ><span class="small">Interactive learning</span>
-      </div>
+    <nav class="sim-nav" aria-label="Breadcrumb">
+      <a class="physio" href="../index.html" aria-label="Physio home"
+        ><svg
+          viewBox="0 0 40 40"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="3.5"
+          stroke-linecap="round"
+        >
+          <path d="M4 21C4 9 14 3 23 5C34 7 37 21 29 26C22 31 13 26 15 19" />
+          <path d="M36 19C36 31 26 37 17 35C6 33 3 19 11 14C18 9 27 14 25 21" /></svg
+        >Physio</a
+      ><a class="subject" href="respiratory.html">Respiratory</a
+      ><button
+        type="button"
+        class="theme-switch"
+        data-theme-switch
+        aria-label="Dark mode"
+        aria-pressed="false"
+      >
+        <svg
+          width="19"
+          height="19"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linejoin="round"
+        >
+          <path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z" />
+        </svg>
+      </button>
     </nav>
     <main class="app">
       <header class="page-heading">
@@ -27,6 +63,16 @@
           <button type="button" data-vent-mode="pcv" aria-pressed="false">Pressure control</button>
         </div>
       </header>
+      <details class="guide" id="breathGuide">
+        <summary>Try it · Is there time to exhale?</summary>
+        <p>
+          With the teaching defaults, freeze the baseline and open Breath timing. Change I:E from
+          2:1 to 1:2 at 12 breaths per minute. Compare the flow near the next breath with the dashed
+          baseline and check intrinsic PEEP.
+        </p>
+        <button id="openTiming" type="button">Open breath timing</button>
+        <button id="openComparison" type="button">Open baseline comparison</button>
+      </details>
       <div id="ventilatorApp"></div>
       <noscript>Enable JavaScript to use this simulator.</noscript>
     </main>

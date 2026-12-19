@@ -28,6 +28,7 @@
       }
       (async () => {
         try {
+          let durationUrl, halfTime;
           for (const path of ['index.html', 'Pharmacology/pharmacology.html']) {
             const app = await openPage(path),
               d = app.document,
@@ -45,7 +46,49 @@
               `${path}: mobile navigation closes`,
               !d.getElementById('navbarNav').classList.contains('show'),
             );
+            check(`${path}: no horizontal scroll`, d.documentElement.scrollWidth <= app.innerWidth);
+            if (path === 'index.html') {
+              const buttons = d.querySelectorAll('.figure button');
+              const result = d.querySelector('#result strong');
+              buttons[0].click();
+              const short = parseFloat(result.textContent);
+              buttons[2].click();
+              halfTime = parseFloat(result.textContent);
+              durationUrl = d.getElementById('openCsht').getAttribute('href');
+              check(
+                'Homepage experiment follows the selected duration',
+                short < halfTime && durationUrl.includes('minutes=240'),
+              );
+              d.querySelector('[data-theme-switch]').click();
+            } else {
+              check('Theme follows navigation', d.documentElement.dataset.theme === 'dark');
+              d.querySelector('[data-theme-switch]').click();
+              d.querySelector('[data-space=slow]').click();
+              check(
+                'Compartment choice reveals its explanation',
+                d.getElementById('central').hidden && !d.getElementById('slow').hidden,
+              );
+            }
           }
+          const csht = await openPage(durationUrl);
+          const display = csht.document.getElementById('inspectDuration');
+          check(
+            'The linked preset starts computing automatically',
+            csht.eval("inputs().o.source==='propofol' && (worker || lastResult)"),
+          );
+          // The headless browser advances virtual time independently of worker execution.
+          // Use the same page and inputs with a small main-thread grid for the readout check.
+          csht.document.getElementById('npoints').value = '10';
+          csht.document.getElementById('runBtn').click();
+          for (let tries = 0; tries < 200 && display.disabled; tries++) await pause(20);
+          check(
+            `CSHT opens with the same drug, duration and half-time (${display.value}, ${csht.document.getElementById('halfLabel').textContent}, ${halfTime}, ${csht.document.getElementById('status').textContent})`,
+            display.value === '240' &&
+              Math.abs(
+                parseFloat(csht.document.querySelector('#halfLabel strong').textContent) - halfTime,
+              ) < 0.051 &&
+              csht.eval('lastResult.o.source') === 'propofol',
+          );
           const respiratory = await openPage('Respiratory/respiratory.html');
           check(
             'respiratory pressure-control navigation has a destination',
@@ -57,6 +100,19 @@
               .length > 0 &&
               respiratory.document.querySelectorAll('a[href="ventilator_simulator.html?mode=pcv"]')
                 .length > 0,
+          );
+          const read = (id) => respiratory.document.getElementById(id);
+          read('resistance').value = 20;
+          read('resistance').dispatchEvent(new Event('input', { bubbles: true }));
+          check(
+            'Resistance changes peak pressure at constant plateau',
+            read('peak').textContent === '25.0' && read('plateau').textContent === '15.0',
+          );
+          read('compliance').value = 25;
+          read('compliance').dispatchEvent(new Event('input', { bubbles: true }));
+          check(
+            'Compliance updates plateau pressure and the time constant',
+            read('plateau').textContent === '25.0' && read('tau').textContent === '0.50 s',
           );
           for (const [page, id, value] of [
             ['pressure_control_simulator.html', 'ventPC', '18'],
@@ -100,6 +156,25 @@
             d.getElementById('fractionPlot').data[0].y[0] === before,
           );
 
+          d.getElementById('jumpOff').click();
+          check(
+            'Shutoff shortcut finds the exact switch-off sample',
+            d.getElementById('sampleValues').textContent.startsWith('60 min'),
+          );
+          d.getElementById('saveCurves').click();
+          const flow = d.getElementById('fgf');
+          flow.value = '2';
+          flow.dispatchEvent(new app.Event('change'));
+          check(
+            'Saved inhalational curves survive a delivery change',
+            [...d.querySelectorAll('.plot')].every((el) => el.data.at(-1).line.dash === 'dash'),
+          );
+          d.getElementById('clearCurves').click();
+          check(
+            'Clearing overlays keeps current settings',
+            d.getElementById('fractionPlot').data.length === 4 && flow.value === '2',
+          );
+          d.getElementById('resetBtn').click();
           frame.style.width = '320px';
           await new Promise((resolve) =>
             app.requestAnimationFrame(() => app.requestAnimationFrame(resolve)),
@@ -127,6 +202,12 @@
             'Keyboard inspector reports washout and signed exchange',
             d.getElementById('sampleValues').textContent.includes('65 min') &&
               d.getElementById('sampleValues').textContent.includes('Exchange -'),
+          );
+          check(
+            'All three time cursors move together and retain the off marker',
+            [...d.querySelectorAll('.plot')].every(
+              (el) => el.layout.shapes[0].x0 === 65 && el.layout.shapes[1].x0 === 60,
+            ),
           );
           d.getElementById('fgf').value = '';
           d.getElementById('fgf').dispatchEvent(new app.Event('input'));

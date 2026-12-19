@@ -177,8 +177,8 @@ function drawVentLoops() {
         value = yMin + ((yMax - yMin) * i) / 4,
         yy = y(value);
       svg.append(
-        ventSvg('line', { x1: xx, x2: xx, y1: pad.t, y2: height - pad.b, stroke: '#e7edf4' }),
-        ventSvg('line', { x1: pad.l, x2: width - pad.r, y1: yy, y2: yy, stroke: '#e7edf4' }),
+        ventSvg('line', { x1: xx, x2: xx, y1: pad.t, y2: height - pad.b, stroke: 'var(--line)' }),
+        ventSvg('line', { x1: pad.l, x2: width - pad.r, y1: yy, y2: yy, stroke: 'var(--line)' }),
         ventSvg(
           'text',
           { x: xx, y: height - pad.b + 16, 'text-anchor': 'middle', 'font-size': 10 },
@@ -213,7 +213,11 @@ function drawVentLoops() {
             ventSvg('path', {
               d: path,
               fill: 'none',
-              stroke: baselineTrace ? '#718096' : phase === 'expiration' ? '#9a5105' : '#2563eb',
+              stroke: baselineTrace
+                ? 'var(--baseline)'
+                : phase === 'expiration'
+                  ? 'var(--amber)'
+                  : 'var(--blue)',
               'stroke-width': 2,
               ...(baselineTrace ? { 'stroke-dasharray': '4 4' } : {}),
               'data-loop-phase': phase,
@@ -247,7 +251,7 @@ function drawVentLoops() {
             ventSvg('polygon', {
               points: '-4,-3 4,0 -4,3',
               transform: `translate(${x(a[0])},${y(a[1])}) rotate(${angle})`,
-              fill: fraction < 0.5 ? '#2563eb' : '#9a5105',
+              fill: fraction < 0.5 ? 'var(--blue)' : 'var(--amber)',
             }),
           );
         }
@@ -258,8 +262,8 @@ function drawVentLoops() {
       ventSvg('circle', {
         class: 'loop-cursor',
         r: 4,
-        fill: '#b42355',
-        stroke: '#fff',
+        fill: 'var(--alveolar)',
+        stroke: 'var(--panel)',
         'stroke-width': 1,
       }),
     );

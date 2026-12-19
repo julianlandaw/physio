@@ -1,5 +1,10 @@
 /* Copyright (c) 2026 Julian W. Landaw | SPDX-License-Identifier: MIT */
 
+function syncPlotTheme() {
+  document.body.classList.toggle('dark-mode', document.documentElement.dataset.theme === 'dark');
+}
+syncPlotTheme();
+
 function chartConfig() {
   return { responsive: true, displaylogo: false, displayModeBar: window.innerWidth > 690 };
 }
@@ -22,18 +27,18 @@ function setChartWindow(windowMinutes) {
 
 const lightLayout = {
   font: {
-    family: 'system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif',
+    family: 'Plex, Arial, sans-serif',
     size: 14,
-    color: '#333',
+    color: '#132e39',
   },
   paper_bgcolor: '#ffffff',
-  plot_bgcolor: '#f8f9fa',
+  plot_bgcolor: '#f8faf9',
   margin: { l: 60, r: 30, t: 55, b: 70 },
   xaxis: { gridcolor: '#e9ecef', zerolinecolor: '#dee2e6', linecolor: '#adb5bd', mirror: true },
   yaxis: { gridcolor: '#e9ecef', zerolinecolor: '#dee2e6', linecolor: '#adb5bd', mirror: true },
   title: {
     font: {
-      family: 'system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif',
+      family: 'Plex, Arial, sans-serif',
       size: 18,
       color: '#212529',
     },
@@ -42,7 +47,7 @@ const lightLayout = {
 
 const darkLayout = {
   font: {
-    family: 'system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif',
+    family: 'Plex, Arial, sans-serif',
     size: 14,
     color: '#e9ecef',
   },
@@ -53,7 +58,7 @@ const darkLayout = {
   yaxis: { gridcolor: '#2a2a2a', zerolinecolor: '#444', linecolor: '#666', mirror: true },
   title: {
     font: {
-      family: 'system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif',
+      family: 'Plex, Arial, sans-serif',
       size: 18,
       color: '#e9ecef',
     },
@@ -78,13 +83,11 @@ function themedPlotLayout(layout) {
 }
 
 function toggleDarkMode() {
-  document.body.classList.toggle('dark-mode');
-  const btn = document.getElementById('darkModeBtnTop');
-  if (btn) {
-    const enabled = document.body.classList.contains('dark-mode');
-    btn.setAttribute('aria-pressed', String(enabled));
-    btn.textContent = enabled ? 'Light mode' : 'Dark mode';
-  }
+  document.getElementById('darkModeBtnTop').click();
+}
+
+document.addEventListener('physio:theme', () => {
+  syncPlotTheme();
   const theme = document.body.classList.contains('dark-mode') ? darkLayout : lightLayout;
   ['myDiv1', 'myDiv2', 'myDiv3', 'tciRatePlot'].forEach((id) => {
     const plot = document.getElementById(id);
@@ -101,7 +104,7 @@ function toggleDarkMode() {
       ),
     });
   });
-}
+});
 
 let isLogScale = false;
 
@@ -295,7 +298,7 @@ function plotComparisonFromCurrent() {
       ...centralSeries(sim, yFactor),
       name: `${s.name} Cp (${unitLabel})`,
       legendgroup: s.id,
-      line: { color, width: 2 },
+      line: { color, width: 2, dash: i ? 'dash' : 'solid' },
     });
     if (sim.hasEffectSite) {
       traces.push({
@@ -303,7 +306,7 @@ function plotComparisonFromCurrent() {
         y: sim.ce.map((v) => v * yFactor),
         name: `${s.name} Ce (${unitLabel})`,
         legendgroup: s.id,
-        line: { color, width: 2, dash: 'dot' },
+        line: { color, width: 2, dash: i ? 'dashdot' : 'dot' },
       });
     }
     metricsRows.push({ state: s, metrics: computeMetrics(sim) });
@@ -573,10 +576,15 @@ function renderSimulationCharts(simulation, params, schedule, tci) {
   const trace_cp = {
     ...centralSeries(simulation, yFactor),
     name: `Cp (${unitLabel})`,
-    line: { color: '#1f77b4', width: 2 },
+    line: { color: '#277dbb', width: 2.6 },
   };
   const trace_ce = hasEffectSite
-    ? { x: [], y: [], name: `Ce (${unitLabel})`, line: { color: '#ff7f0e', width: 2, dash: 'dot' } }
+    ? {
+        x: [],
+        y: [],
+        name: `Ce (${unitLabel})`,
+        line: { color: '#db7420', width: 2.6, dash: 'dot' },
+      }
     : null;
   const trace_target = tci.enabled
     ? {

@@ -77,6 +77,33 @@
               .getImageData(0, 0, input('heatmap').width, input('heatmap').height)
               .data.some((value, index) => index % 4 === 3 && value > 0),
           );
+          d.querySelector('[data-duration="15"]').click();
+          input('allCurves').click();
+          check(
+            'All-level display retains the selected half-time and linked markers',
+            input('inspectDuration').value === '15' &&
+              d.querySelectorAll('.surface .has-point').length === 2 &&
+              JSON.stringify(app.eval('lastResult.lossTimes')) === results,
+          );
+          input('pin').click();
+          const pinned = input('pinned').textContent;
+          const line = d.querySelector('#curves + i');
+          const start = line.style.left;
+          input('inspectDuration').value = '240';
+          input('inspectDuration').dispatchEvent(new app.Event('input'));
+          check(
+            'Inspector moves both markers without changing the pinned reading',
+            line.style.left !== start &&
+              !d.querySelector('#heatmap + i').hidden &&
+              !input('pinned').hidden &&
+              pinned.includes('15 min') &&
+              input('pinned').textContent === pinned,
+          );
+          input('clearPin').click();
+          check(
+            'Removing the pin keeps computed exports available',
+            input('pinned').hidden && !input('downloadTimes').disabled,
+          );
           input('showTable').click();
           check(
             'mobile table opens as an accessible scrollable region',

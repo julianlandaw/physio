@@ -1614,12 +1614,6 @@ a.text-dark:focus {
 }
 
 body.dark-mode {
-  --bg: #121212;
-  --panel: #1e1e1e;
-  --panel-2: #161616;
-  --text: #e9ecef;
-  --muted: #adb5bd;
-  --border: #444;
   --shadow: 0 12px 34px rgba(0, 0, 0, 0.4);
 }
 
@@ -2221,7 +2215,7 @@ body.dark-mode .validation-summary {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: -14px 0 18px;
+  margin: 0 0 12px;
   padding: 9px 12px;
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -3338,5 +3332,341 @@ body.schedule-editor-open {
 @media print {
   .model-links {
     display: none;
+  }
+}
+
+/* Keep the report independent of the screen layout and theme. */
+@media screen {
+  body.pk,
+  body.pk.dark-mode {
+    --bg: var(--paper);
+    --panel-2: var(--panel);
+    --muted: var(--text);
+    --border: var(--line);
+    --primary: var(--teal);
+    --radius: 14px;
+    color: var(--ink);
+    font-family: var(--sans);
+  }
+  .pk .app-content {
+    max-width: 1450px;
+    padding-inline: clamp(12px, 3vw, 42px);
+  }
+  .pk .appbar {
+    padding-inline: clamp(12px, 3vw, 42px);
+  }
+  .pk .brand {
+    border-left: 1px solid var(--line);
+    padding-left: 14px;
+  }
+  .pk .brand__title,
+  .pk a {
+    color: var(--teal);
+  }
+  .pk .physio {
+    color: var(--ink);
+  }
+  .pk .regimen-overview {
+    background: var(--panel);
+    margin-bottom: 8px;
+    box-shadow: var(--shade);
+  }
+  .pk .regimen-overview h1,
+  .pk .content-header h2 {
+    font: 500 clamp(26px, 2.5vw, 39px) / 1.13 var(--serif);
+    letter-spacing: -0.04em;
+    color: var(--ink);
+  }
+  .pk .regimen-overview h1 {
+    font-size: 27px;
+  }
+  .pk .eyebrow {
+    color: var(--teal);
+    font-weight: 600;
+    letter-spacing: 0.13em;
+  }
+  .pk .form-control,
+  .pk .btn {
+    font-family: var(--sans);
+    border-radius: 7px;
+  }
+  .pk .btn {
+    font-weight: 500;
+  }
+  .pk .form-control,
+  .pk .table,
+  .pk .card-header,
+  .pk .list-group-item {
+    background: var(--panel);
+    color: var(--ink);
+    border-color: var(--line);
+  }
+  .pk .btn-outline-secondary {
+    color: var(--text);
+    border-color: var(--line);
+  }
+  .pk .btn-outline-primary {
+    color: var(--teal);
+    border-color: var(--teal);
+  }
+  .pk .btn-primary,
+  .pk .btn-outline-primary:hover,
+  .pk .btn-outline-secondary:hover {
+    background: var(--action);
+    border-color: var(--action);
+    color: white;
+  }
+  .pk .form-control:focus,
+  .pk .btn:focus {
+    border-color: var(--teal);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--teal) 26%, transparent);
+  }
+  .pk .dosing-mode input:checked + label {
+    background: var(--tint);
+    color: var(--teal);
+    border-color: var(--teal);
+    box-shadow: none;
+  }
+  .pk .dosing-mode label {
+    font-weight: 500;
+  }
+  .pk .quick-dose-editor__fields label {
+    font-size: 0.86rem;
+    color: var(--ink);
+  }
+  .pk .form-control-sm {
+    height: 37px;
+    font-size: 0.94rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .pk .content-header {
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 16px;
+  }
+  .pk #primaryPlotCaption {
+    max-width: 48ch;
+    color: var(--text) !important;
+    font-size: 0.88rem;
+  }
+  .pk .guide {
+    margin-bottom: 12px;
+  }
+  .pk .peaks {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 12px;
+    gap: 8px;
+  }
+  .pk .result-card {
+    background: var(--paper);
+    padding: 12px;
+    border: 0;
+  }
+  .pk .result-card strong {
+    color: var(--ink);
+    font-size: clamp(18px, 2vw, 26px);
+    font-weight: 550;
+    font-variant-numeric: tabular-nums;
+  }
+  .pk .result-card span {
+    color: var(--text);
+    font-size: 0.83rem;
+  }
+  .pk .result-card small {
+    margin-top: 2px;
+  }
+  .pk .result-card:first-child strong {
+    color: var(--blue);
+  }
+  .pk .result-card:nth-child(2) strong {
+    color: var(--amber);
+  }
+  .pk .peaks .result-card strong {
+    display: inline-block;
+    max-width: 100%;
+    vertical-align: middle;
+    margin-right: 6px;
+  }
+  .pk .peaks small {
+    display: inline;
+  }
+  .pk .btn-group {
+    gap: 6px;
+  }
+  .pk .appbar__right .btn {
+    border-radius: 7px;
+  }
+  .pk .regimen-overview__heading {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .pk .regimen-overview__heading .eyebrow {
+    display: none;
+  }
+  .pk .content-section,
+  .pk .regimen-overview {
+    min-width: 0;
+  }
+  .pk .regimen-overview {
+    padding: 16px;
+  }
+  .pk .appbar__left {
+    flex: 1;
+  }
+  .pk .drugsearch {
+    flex: 1;
+    min-width: 120px;
+    max-width: 360px;
+  }
+  .pk .drugsearch select {
+    min-width: 0;
+    width: 100%;
+  }
+}
+@media screen and (max-width: 920px) {
+  .pk .brand__subtitle {
+    display: none;
+  }
+  .pk .brand {
+    padding-left: 8px;
+  }
+  .pk .appbar__left {
+    gap: 8px;
+  }
+}
+@media screen and (max-width: 780px) {
+  .pk .physio {
+    font-size: 0;
+    gap: 0;
+  }
+  .pk .physio svg {
+    width: 28px;
+  }
+  .pk .appbar__right {
+    gap: 5px;
+  }
+}
+@media screen and (max-width: 690px) {
+  .pk .appbar__left {
+    flex-basis: 100%;
+  }
+  .pk .appbar {
+    gap: 5px;
+  }
+  .pk .appbar__right {
+    justify-content: start;
+  }
+  .pk #paramsBtn {
+    margin-left: auto;
+  }
+  .pk .app-content {
+    padding: 10px;
+  }
+  .pk .regimen-overview {
+    padding: 10px;
+  }
+  .pk .regimen-overview h1,
+  .pk .content-header h2 {
+    font-size: 22px;
+  }
+  .pk .content-header {
+    margin-bottom: 10px;
+  }
+  .pk .guide {
+    padding: 9px;
+    font-size: 14px;
+  }
+  .pk #primaryPlotCaption {
+    font-size: 0.8rem;
+  }
+  .pk .peaks {
+    gap: 4px;
+  }
+  .pk .peaks .result-card {
+    padding: 7px;
+  }
+  .pk .peaks .result-card span {
+    font-size: 12px;
+    line-height: 1.2;
+    min-height: 2.4em;
+  }
+  .pk .peaks .result-card strong {
+    display: block;
+    font-size: 16px;
+    overflow-wrap: anywhere;
+  }
+  .pk .peaks small {
+    font-size: 12px;
+  }
+}
+@media print {
+  .guide {
+    display: none;
+  }
+}
+@media screen and (max-width: 690px) {
+  .pk .primary-plot-card > .card-body {
+    display: flex;
+    flex-direction: column;
+  }
+  .pk .primary-plot-card > .card-body > * {
+    order: 2;
+    min-width: 0;
+  }
+  .pk .primary-plot-card > .card-body > :is(.guide, .chart-toolbar, #myDiv1) {
+    order: 1;
+  }
+  .pk .peaks {
+    margin-bottom: 8px;
+  }
+  .pk .quick-dose-editor__heading,
+  .pk .dosing-mode legend {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .pk .quick-dose-editor__fields label {
+    font-size: 13px;
+  }
+  .pk .simulation-status {
+    padding: 5px 10px;
+    font-size: 13px;
+  }
+  .pk .regimen-history .btn {
+    padding-inline: 7px;
+  }
+  .pk .regimen-overview h1 {
+    font-size: 21px;
+  }
+  .pk .regimen-overview__heading {
+    margin-bottom: 7px;
+  }
+  .pk .content-header {
+    align-items: start;
+  }
+  .pk .chart-window-buttons {
+    gap: 4px;
+  }
+  .pk .chart-window-buttons .btn {
+    padding-inline: 6px;
+  }
+  .pk .appbar {
+    padding-block: 6px;
+  }
+
+  .pk .regimen-overview .quick-dose-editor {
+    margin-top: 5px;
+    padding-top: 0;
+    border: none;
+  }
+}
+@media screen {
+  .pk .quick-dose-editor__fields label {
+    align-self: end;
   }
 }
